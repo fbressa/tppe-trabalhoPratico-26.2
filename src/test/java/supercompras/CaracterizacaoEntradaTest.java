@@ -63,4 +63,27 @@ public class CaracterizacaoEntradaTest {
 
         assertEquals("ANA COM ESPAÇO", resultado.getPedidos().get(0).getCompradorId());
     }
+
+    // 4
+    @Test
+    public void aceitaSkuEQuantidadeInvalidos() {
+        mercado.comPreco("x", "1.00");
+
+        sistema.receberLista("ana", lista("x", 0));
+        sistema.fecharRodada();
+
+        assertEquals(Integer.valueOf(0), mercado.loteRecebido.get("x"));
+    }
+
+    // 5
+    @Test
+    public void guardaOMesmoMapaRecebidoSemCopia() {
+        Map<String, Integer> itens = lista("LEI-0001", 2);
+        sistema.receberLista("ana", itens);
+
+        itens.put("LEI-0001", 99);
+        sistema.fecharRodada();
+
+        assertEquals(Integer.valueOf(99), mercado.loteRecebido.get("LEI-0001"));
+    }
 }
