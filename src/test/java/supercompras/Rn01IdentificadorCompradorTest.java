@@ -44,6 +44,12 @@ public class Rn01IdentificadorCompradorTest {
     }
 
     @Test
+    public void rejeitaIdentificadorComMenosDeTresCaracteres() {
+        assertThrows(EntradaInvalidaException.class,
+                () -> sistema.receberLista("an", listaValida()));
+    }
+
+    @Test
     public void rejeitaIdentificadorComMaisDeTrintaCaracteres() {
         assertThrows(EntradaInvalidaException.class,
                 () -> sistema.receberLista("a".repeat(31), listaValida()));
