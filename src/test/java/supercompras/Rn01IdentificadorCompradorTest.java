@@ -1,5 +1,6 @@
 package supercompras;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
 
 import java.util.HashMap;
@@ -40,5 +41,34 @@ public class Rn01IdentificadorCompradorTest {
     public void rejeitaIdentificadorVazio() {
         assertThrows(EntradaInvalidaException.class,
                 () -> sistema.receberLista("", listaValida()));
+    }
+
+    @Test
+    public void aceitaIdentificadorComTresCaracteres() {
+        assertAceito("ana");
+    }
+
+    @Test
+    public void aceitaIdentificadorComTrintaCaracteres() {
+        assertAceito("a".repeat(30));
+    }
+
+    @Test
+    public void aceitaIdentificadorComQualquerTamanhoEntreTresETrinta() {
+        for (int tamanho = 3; tamanho <= 30; tamanho++) {
+            assertAceito("a".repeat(tamanho));
+        }
+    }
+
+    /** O identificador é aceito: a lista é guardada e gera um pedido com esse comprador. */
+    private static void assertAceito(String compradorId) {
+        MercadoFalso mercado = new MercadoFalso("A").comPreco("LEI-0001", "1.00");
+        SistemaCompras sistema = new SistemaCompras(List.of(mercado), new RepositorioEmMemoria());
+
+        sistema.receberLista(compradorId, listaValida());
+        ResultadoRodada resultado = sistema.fecharRodada();
+
+        assertEquals("tamanho " + compradorId.length(),
+                compradorId, resultado.getPedidos().get(0).getCompradorId());
     }
 }
