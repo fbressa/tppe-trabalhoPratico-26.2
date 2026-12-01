@@ -51,4 +51,25 @@ public class CaracterizacaoCompraTest {
         assertEquals("9.0", pedido.getTotal().toString());
         assertEquals("9.0", resultado.getTotalLote().toString());
     }
+
+    // Verifica que, se a compra no mercado vencedor ("A", mais barato) falhar com
+    // MercadoIndisponivelException, o sistema apenas registra a exceção e não tenta
+    // comprar no próximo mercado ("B", mais caro): "A" recebe uma tentativa e "B" não recebe nenhuma
+    @Test
+    public void seACompraFalhaNaoTentautroMe2rcado() {
+        MercadoFalso a = new MercadoFalso("A").comPreco("LEI-0001", "1.00").falhandoAoComprar(new MercadoIndisponivelException("x"));
+        MercadoFalso b = new MercadoFalso("B").comPreco("LEI-0001", "5.00");
+        SistemaCompras sistema = new SistemaCompras(List.of(a, b), new RepositorioEmMemoria());
+
+        Map<String, Integer> daAna = new HashMap<>();
+        daAna.put("LEI-0001", 2);
+        sistema.receberLista("ana", daAna);
+
+        ResultadoRodada resultado = sistema.fecharRodada();
+
+        assertEquals(1, a.vezesQueComprou);
+        assertEquals(0, b.vezesQueComprou);
+        assertNull(resultado.getProtocolo());
+    }
+
 }
