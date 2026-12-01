@@ -1,0 +1,44 @@
+package supercompras;
+
+import static org.junit.Assert.assertThrows;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import org.junit.Before;
+import org.junit.Test;
+
+/**
+ * RN-01: identificador de comprador.
+ * Formato obrigatório: [a-z0-9][a-z0-9_.-]{2,29}, casando o texto inteiro.
+ * Identificador inválido lança EntradaInvalidaException.
+ */
+public class Rn01IdentificadorCompradorTest {
+
+    private SistemaCompras sistema;
+
+    @Before
+    public void prepara() {
+        MercadoFalso mercado = new MercadoFalso("A").comPreco("LEI-0001", "1.00");
+        sistema = new SistemaCompras(List.of(mercado), new RepositorioEmMemoria());
+    }
+
+    private static Map<String, Integer> listaValida() {
+        Map<String, Integer> itens = new HashMap<>();
+        itens.put("LEI-0001", 2);
+        return itens;
+    }
+
+    @Test
+    public void rejeitaIdentificadorNulo() {
+        assertThrows(EntradaInvalidaException.class,
+                () -> sistema.receberLista(null, listaValida()));
+    }
+
+    @Test
+    public void rejeitaIdentificadorVazio() {
+        assertThrows(EntradaInvalidaException.class,
+                () -> sistema.receberLista("", listaValida()));
+    }
+}
