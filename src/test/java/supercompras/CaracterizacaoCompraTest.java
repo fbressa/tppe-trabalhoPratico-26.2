@@ -72,4 +72,24 @@ public class CaracterizacaoCompraTest {
         assertNull(resultado.getProtocolo());
     }
 
+    // Registra que, quando a compra falha no mercado vencedor, o protocolo da rodada
+    // e do pedido ficam null, e o id do pedido é montado como "null-<compradorId>" ("null-ana").
+    @Test
+    public void compraFalhandoDeixaProtocoloNullEIdDoPedidoNullAna() {
+        MercadoFalso a = new MercadoFalso("A").comPreco("LEI-0001", "1.00").falhandoAoComprar(new MercadoIndisponivelException("x"));
+        MercadoFalso b = new MercadoFalso("B").comPreco("LEI-0001", "5.00");
+        SistemaCompras sistema = new SistemaCompras(List.of(a, b), new RepositorioEmMemoria());
+
+        Map<String, Integer> daAna = new HashMap<>();
+        daAna.put("LEI-0001", 2);
+        sistema.receberLista("ana", daAna);
+
+        ResultadoRodada resultado = sistema.fecharRodada();
+
+        assertNull(resultado.getProtocolo());
+        assertEquals(1, resultado.getPedidos().size());
+        assertNull(resultado.getPedidos().get(0).getProtocolo());
+        assertEquals("null-ana", resultado.getPedidos().get(0).getId());
+    }
+
 }
