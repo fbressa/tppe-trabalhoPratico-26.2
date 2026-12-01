@@ -110,4 +110,29 @@ public class CaracterizacaoCompraTest {
         assertEquals(BigDecimal.ONE, mercado.precosRecebidosNaCompra.get("XXX-0000"));
     }
 
+        @Test
+    public void freteDivididoPorTresPerdeUmCentavo() {
+        MercadoFalso mercado = new MercadoFalso("A").comPreco("LEI-0001", "1.00").comFrete("10.00");
+        SistemaCompras sistema = new SistemaCompras(List.of(mercado), new RepositorioEmMemoria());
+
+        Map<String, Integer> daAna = new HashMap<>();
+        daAna.put("LEI-0001", 1);
+        Map<String, Integer> daBia = new HashMap<>();
+        daBia.put("LEI-0001", 1);
+        Map<String, Integer> doCaio = new HashMap<>();
+        doCaio.put("LEI-0001", 1);
+        sistema.receberLista("ana", daAna);
+        sistema.receberLista("bia", daBia);
+        sistema.receberLista("caio", doCaio);
+
+        ResultadoRodada resultado = sistema.fecharRodada();
+
+        BigDecimal somaDosFretes = BigDecimal.ZERO;
+        for (Pedido pedido : resultado.getPedidos()) {
+            assertEquals("3.33", pedido.getFrete().toString());
+            somaDosFretes = somaDosFretes.add(pedido.getFrete());
+        }
+        assertEquals(new BigDecimal("9.99"), somaDosFretes);
+    }
+
 }
