@@ -2,6 +2,7 @@ package supercompras;
 
 import static org.junit.Assert.*;
 
+import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -90,6 +91,23 @@ public class CaracterizacaoCompraTest {
         assertEquals(1, resultado.getPedidos().size());
         assertNull(resultado.getPedidos().get(0).getProtocolo());
         assertEquals("null-ana", resultado.getPedidos().get(0).getId());
+    }
+
+    // Registra que o mapa de preços entregue ao método comprar() é mutável:
+    // após fecharRodada(), alterar mercado.precosRecebidosNaCompra não lança exceção.
+    @Test
+    public void precosEntreguesAComprarPodemSerAlterados() {
+        MercadoFalso mercado = new MercadoFalso("A").comPreco("LEI-0001", "1.00");
+        SistemaCompras sistema = new SistemaCompras(List.of(mercado), new RepositorioEmMemoria());
+
+        Map<String, Integer> daAna = new HashMap<>();
+        daAna.put("LEI-0001", 2);
+        sistema.receberLista("ana", daAna);
+
+        sistema.fecharRodada();
+
+        mercado.precosRecebidosNaCompra.put("XXX-0000", BigDecimal.ONE);
+        assertEquals(BigDecimal.ONE, mercado.precosRecebidosNaCompra.get("XXX-0000"));
     }
 
 }
