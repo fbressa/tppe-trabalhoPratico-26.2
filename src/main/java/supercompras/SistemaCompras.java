@@ -20,6 +20,9 @@ public class SistemaCompras {
 
     // recebe a lista de um comprador
     public void receberLista(String compradorId, Map<String, Integer> itens) {
+        if (compradorId == null || compradorId.isEmpty()) {
+            throw new EntradaInvalidaException("identificador de comprador inválido");
+        }
         System.out.println("Recebendo lista de " + compradorId + " com itens " + itens);
         if (itens == null) {
             return;
