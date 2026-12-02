@@ -132,6 +132,12 @@ public class Rn02ListaDeComprasTest {
     }
 
     @Test
+    public void rejeitaQuantidadeMil() {
+        assertThrows(EntradaInvalidaException.class,
+                () -> sistema.receberLista("ana", Map.of("LEI-0001", 1000)));
+    }
+
+    @Test
     public void aceitaQuantidadeUm() {
         assertAceita(Map.of("LEI-0001", 1));
     }
