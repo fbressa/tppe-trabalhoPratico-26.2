@@ -2,6 +2,7 @@ package supercompras;
 
 import static org.junit.Assert.assertThrows;
 
+import java.util.HashMap;
 import java.util.List;
 
 import org.junit.Before;
@@ -27,5 +28,11 @@ public class Rn02ListaDeComprasTest {
     public void rejeitaListaNula() {
         assertThrows(EntradaInvalidaException.class,
                 () -> sistema.receberLista("ana", null));
+    }
+
+    @Test
+    public void rejeitaListaVazia() {
+        assertThrows(EntradaInvalidaException.class,
+                () -> sistema.receberLista("ana", new HashMap<>()));
     }
 }
