@@ -36,7 +36,7 @@ public class SistemaCompras {
             if (sku == null || !sku.matches("[A-Z]{3}-[0-9]{4}")) {
                 throw new EntradaInvalidaException("SKU inválido");
             }
-            if (item.getValue() == null) {
+            if (item.getValue() == null || item.getValue() < 1) {
                 throw new EntradaInvalidaException("quantidade inválida");
             }
         }
