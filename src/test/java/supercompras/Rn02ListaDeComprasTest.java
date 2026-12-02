@@ -54,6 +54,15 @@ public class Rn02ListaDeComprasTest {
     }
 
     @Test
+    public void rejeitaSkuForaDoFormato() {
+        Map<String, Integer> itens = new HashMap<>();
+        itens.put("leite", 1);
+
+        assertThrows(EntradaInvalidaException.class,
+                () -> sistema.receberLista("ana", itens));
+    }
+
+    @Test
     public void aceitaListaComUmItem() {
         assertAceita(listaComItens(1));
     }
