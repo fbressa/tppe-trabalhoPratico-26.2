@@ -97,6 +97,15 @@ public class Rn02ListaDeComprasTest {
         assertRejeitaSku("123-0001");
     }
 
+    @Test
+    public void rejeitaQuantidadeNula() {
+        Map<String, Integer> itens = new HashMap<>();
+        itens.put("LEI-0001", null);
+
+        assertThrows(EntradaInvalidaException.class,
+                () -> sistema.receberLista("ana", itens));
+    }
+
     /** A lista com este único SKU (quantidade válida) é rejeitada. */
     private void assertRejeitaSku(String sku) {
         Map<String, Integer> itens = new HashMap<>();
