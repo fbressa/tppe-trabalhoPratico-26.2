@@ -10,6 +10,9 @@ import java.util.*;
 public class SistemaCompras {
     private static final int TAMANHO_MINIMO_ID_COMPRADOR = 3;
     private static final int TAMANHO_MAXIMO_ID_COMPRADOR = 30;
+    private static final int MAXIMO_ITENS_LISTA = 20;
+    private static final int QUANTIDADE_MINIMA = 1;
+    private static final int QUANTIDADE_MAXIMA = 999;
 
     public List<Mercado> mercados;
     public PedidoRepositorio repo;
@@ -28,7 +31,7 @@ public class SistemaCompras {
                 || compradorId.length() > TAMANHO_MAXIMO_ID_COMPRADOR) {
             throw new EntradaInvalidaException("identificador de comprador inválido");
         }
-        if (itens == null || itens.isEmpty() || itens.size() > 20) {
+        if (itens == null || itens.isEmpty() || itens.size() > MAXIMO_ITENS_LISTA) {
             throw new EntradaInvalidaException("lista de compras inválida");
         }
         for (Map.Entry<String, Integer> item : itens.entrySet()) {
@@ -36,7 +39,9 @@ public class SistemaCompras {
             if (sku == null || !sku.matches("[A-Z]{3}-[0-9]{4}")) {
                 throw new EntradaInvalidaException("SKU inválido");
             }
-            if (item.getValue() == null || item.getValue() < 1 || item.getValue() > 999) {
+            if (item.getValue() == null
+                    || item.getValue() < QUANTIDADE_MINIMA
+                    || item.getValue() > QUANTIDADE_MAXIMA) {
                 throw new EntradaInvalidaException("quantidade inválida");
             }
         }
