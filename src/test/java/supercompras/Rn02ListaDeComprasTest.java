@@ -1,9 +1,11 @@
 package supercompras;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
 
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -34,5 +36,38 @@ public class Rn02ListaDeComprasTest {
     public void rejeitaListaVazia() {
         assertThrows(EntradaInvalidaException.class,
                 () -> sistema.receberLista("ana", new HashMap<>()));
+    }
+
+    @Test
+    public void aceitaListaComUmItem() {
+        assertAceita(listaComItens(1));
+    }
+
+    @Test
+    public void aceitaListaComVinteItens() {
+        assertAceita(listaComItens(20));
+    }
+
+    /** Lista com n SKUs válidos e distintos (LEI-0001, LEI-0002, ...), quantidade 1 cada. */
+    private static Map<String, Integer> listaComItens(int n) {
+        Map<String, Integer> itens = new HashMap<>();
+        for (int i = 1; i <= n; i++) {
+            itens.put(String.format("LEI-%04d", i), 1);
+        }
+        return itens;
+    }
+
+    /** A lista é aceita: gera um pedido com exatamente os mesmos itens. */
+    private static void assertAceita(Map<String, Integer> itens) {
+        MercadoFalso mercado = new MercadoFalso("A");
+        for (String sku : itens.keySet()) {
+            mercado.comPreco(sku, "1.00");
+        }
+        SistemaCompras sistema = new SistemaCompras(List.of(mercado), new RepositorioEmMemoria());
+
+        sistema.receberLista("ana", itens);
+        ResultadoRodada resultado = sistema.fecharRodada();
+
+        assertEquals(itens, resultado.getPedidos().get(0).getItens());
     }
 }
