@@ -28,7 +28,7 @@ public class SistemaCompras {
                 || compradorId.length() > TAMANHO_MAXIMO_ID_COMPRADOR) {
             throw new EntradaInvalidaException("identificador de comprador inválido");
         }
-        if (itens == null) {
+        if (itens == null || itens.isEmpty()) {
             throw new EntradaInvalidaException("lista de compras inválida");
         }
         System.out.println("Recebendo lista de " + compradorId + " com itens " + itens);
