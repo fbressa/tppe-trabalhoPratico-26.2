@@ -41,9 +41,10 @@ public class SistemaCompras {
             if (sku == null || !FORMATO_SKU.matcher(sku).matches()) {
                 throw new EntradaInvalidaException("SKU inválido");
             }
-            if (item.getValue() == null
-                    || item.getValue() < QUANTIDADE_MINIMA
-                    || item.getValue() > QUANTIDADE_MAXIMA) {
+            Integer quantidade = item.getValue();
+            if (quantidade == null
+                    || quantidade < QUANTIDADE_MINIMA
+                    || quantidade > QUANTIDADE_MAXIMA) {
                 throw new EntradaInvalidaException("quantidade inválida");
             }
         }
