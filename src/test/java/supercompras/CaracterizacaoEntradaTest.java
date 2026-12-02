@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 
 import org.junit.Before;
+import org.junit.Ignore;
 import org.junit.Test;
 
 /**
@@ -44,6 +45,11 @@ public class CaracterizacaoEntradaTest {
     }
 
     // 2
+    // Registra o comportamento do legado antes da RN-02: a lista nula era descartada em
+    // silêncio. Desde a RN-02 ela é rejeitada com EntradaInvalidaException
+    // (ver Rn02ListaDeComprasTest.rejeitaListaNula), então este teste não vale mais.
+    // Fica ignorado apenas como documentação do comportamento antigo.
+    @Ignore("comportamento do legado substituído pela RN-02: lista nula agora é rejeitada")
     @Test
     public void listaNulaEhIgnoradaSemErro() {
         sistema.receberLista("ana", null);
