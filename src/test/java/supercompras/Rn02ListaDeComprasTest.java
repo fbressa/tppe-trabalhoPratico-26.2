@@ -125,6 +125,16 @@ public class Rn02ListaDeComprasTest {
         assertAceita(listaComItens(20));
     }
 
+    @Test
+    public void aceitaQuantidadeUm() {
+        assertAceita(Map.of("LEI-0001", 1));
+    }
+
+    @Test
+    public void aceitaQuantidadeNovecentosENoventaENove() {
+        assertAceita(Map.of("LEI-0001", 999));
+    }
+
     /** Lista com n SKUs válidos e distintos (LEI-0001, LEI-0002, ...), quantidade 1 cada. */
     private static Map<String, Integer> listaComItens(int n) {
         Map<String, Integer> itens = new HashMap<>();
