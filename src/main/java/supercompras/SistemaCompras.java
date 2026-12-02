@@ -31,6 +31,11 @@ public class SistemaCompras {
         if (itens == null || itens.isEmpty() || itens.size() > 20) {
             throw new EntradaInvalidaException("lista de compras inválida");
         }
+        for (String sku : itens.keySet()) {
+            if (sku == null) {
+                throw new EntradaInvalidaException("SKU inválido");
+            }
+        }
         System.out.println("Recebendo lista de " + compradorId + " com itens " + itens);
         listas.put(compradorId, itens);
     }
