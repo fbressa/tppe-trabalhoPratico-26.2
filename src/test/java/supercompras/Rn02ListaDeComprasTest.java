@@ -63,6 +63,50 @@ public class Rn02ListaDeComprasTest {
     }
 
     @Test
+    public void rejeitaSkuComMenosDeTresLetrasAntesDoHifen() {
+        assertRejeitaSku("LE-0001");
+    }
+
+    @Test
+    public void rejeitaSkuComMaisDeTresLetrasAntesDoHifen() {
+        assertRejeitaSku("LEIT-0001");
+    }
+
+    @Test
+    public void rejeitaSkuSemHifen() {
+        assertRejeitaSku("LEI0001");
+    }
+
+    @Test
+    public void rejeitaSkuComMenosDeQuatroDigitosDepoisDoHifen() {
+        assertRejeitaSku("LEI-001");
+    }
+
+    @Test
+    public void rejeitaSkuComMaisDeQuatroDigitosDepoisDoHifen() {
+        assertRejeitaSku("LEI-00001");
+    }
+
+    @Test
+    public void rejeitaSkuComLetrasDepoisDoHifen() {
+        assertRejeitaSku("LEI-ABCD");
+    }
+
+    @Test
+    public void rejeitaSkuComDigitosAntesDoHifen() {
+        assertRejeitaSku("123-0001");
+    }
+
+    /** A lista com este único SKU (quantidade válida) é rejeitada. */
+    private void assertRejeitaSku(String sku) {
+        Map<String, Integer> itens = new HashMap<>();
+        itens.put(sku, 1);
+
+        assertThrows(EntradaInvalidaException.class,
+                () -> sistema.receberLista("ana", itens));
+    }
+
+    @Test
     public void aceitaListaComUmItem() {
         assertAceita(listaComItens(1));
     }
