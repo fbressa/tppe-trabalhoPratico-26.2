@@ -2,6 +2,7 @@ package supercompras;
 
 import java.math.BigDecimal;
 import java.util.*;
+import java.util.regex.Pattern;
 
 /**
  * Compras coletivas de supermercado.
@@ -10,6 +11,7 @@ import java.util.*;
 public class SistemaCompras {
     private static final int TAMANHO_MINIMO_ID_COMPRADOR = 3;
     private static final int TAMANHO_MAXIMO_ID_COMPRADOR = 30;
+    private static final Pattern FORMATO_SKU = Pattern.compile("[A-Z]{3}-[0-9]{4}");
     private static final int MAXIMO_ITENS_LISTA = 20;
     private static final int QUANTIDADE_MINIMA = 1;
     private static final int QUANTIDADE_MAXIMA = 999;
@@ -36,7 +38,7 @@ public class SistemaCompras {
         }
         for (Map.Entry<String, Integer> item : itens.entrySet()) {
             String sku = item.getKey();
-            if (sku == null || !sku.matches("[A-Z]{3}-[0-9]{4}")) {
+            if (sku == null || !FORMATO_SKU.matcher(sku).matches()) {
                 throw new EntradaInvalidaException("SKU inválido");
             }
             if (item.getValue() == null
