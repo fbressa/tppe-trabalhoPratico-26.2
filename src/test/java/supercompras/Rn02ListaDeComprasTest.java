@@ -39,6 +39,12 @@ public class Rn02ListaDeComprasTest {
     }
 
     @Test
+    public void rejeitaListaComMaisDeVinteItens() {
+        assertThrows(EntradaInvalidaException.class,
+                () -> sistema.receberLista("ana", listaComItens(21)));
+    }
+
+    @Test
     public void aceitaListaComUmItem() {
         assertAceita(listaComItens(1));
     }
