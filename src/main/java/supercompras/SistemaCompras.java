@@ -32,7 +32,7 @@ public class SistemaCompras {
             throw new EntradaInvalidaException("lista de compras inválida");
         }
         for (String sku : itens.keySet()) {
-            if (sku == null) {
+            if (sku == null || !sku.matches("[A-Z]{3}-[0-9]{4}")) {
                 throw new EntradaInvalidaException("SKU inválido");
             }
         }

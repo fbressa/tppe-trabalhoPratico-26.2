@@ -71,6 +71,11 @@ public class CaracterizacaoEntradaTest {
     }
 
     // 4
+    // Registra o comportamento do legado antes da RN-02: SKU e quantidade inválidos eram
+    // aceitos. Desde a RN-02 o SKU "x" é rejeitado com EntradaInvalidaException
+    // (ver Rn02ListaDeComprasTest.rejeitaSkuForaDoFormato), então este teste não vale mais.
+    // Fica ignorado apenas como documentação do comportamento antigo.
+    @Ignore("comportamento do legado substituído pela RN-02: SKU fora do formato agora é rejeitado")
     @Test
     public void aceitaSkuEQuantidadeInvalidos() {
         mercado.comPreco("x", "1.00");
