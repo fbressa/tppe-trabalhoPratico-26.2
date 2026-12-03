@@ -8,8 +8,8 @@ import java.util.*;
  * (código legado: funciona "na maioria dos casos")
  */
 public class SistemaCompras {
-    private static final int TAMANHO_MINIMO_ID_COMPRADOR = 3;
-    private static final int TAMANHO_MAXIMO_ID_COMPRADOR = 30;
+    /** RN-01: formato do identificador de comprador (casa o texto inteiro, só ASCII). */
+    private static final String FORMATO_ID_COMPRADOR = "[a-z0-9][a-z0-9_.-]{2,29}";
 
     public List<Mercado> mercados;
     public PedidoRepositorio repo;
@@ -23,7 +23,7 @@ public class SistemaCompras {
 
     // recebe a lista de um comprador
     public void receberLista(String compradorId, Map<String, Integer> itens) {
-        if (compradorId == null || !compradorId.matches("[a-z0-9][a-z0-9_.-]{2,29}")) {
+        if (compradorId == null || !compradorId.matches(FORMATO_ID_COMPRADOR)) {
             throw new EntradaInvalidaException("identificador de comprador inválido");
         }
         System.out.println("Recebendo lista de " + compradorId + " com itens " + itens);
