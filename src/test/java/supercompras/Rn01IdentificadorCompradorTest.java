@@ -92,6 +92,21 @@ public class Rn01IdentificadorCompradorTest {
         assertIdRejeitado("jo\u00e3o");
     }
 
+    @Test
+    public void rejeitaIdentificadorComQuebraDeLinhaNoFim() {
+        assertIdRejeitado("ana\n");
+    }
+
+    @Test
+    public void rejeitaIdentificadorComDigitosArabesIndicos() {
+        assertIdRejeitado("\u0661\u0662\u0663");
+    }
+
+    @Test
+    public void rejeitaIdentificadorComLetraCirilica() {
+        assertIdRejeitado("\u0430na");
+    }
+
     /** O identificador é rejeitado: receberLista lança EntradaInvalidaException. */
     private void assertIdRejeitado(String compradorId) {
         assertThrows(EntradaInvalidaException.class,
