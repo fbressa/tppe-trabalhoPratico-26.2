@@ -22,7 +22,7 @@ _Em até 10 linhas: antes (o legado) e depois (suas classes e responsabilidades)
 
 | Regra | Teste(s) que a especificam | Commit vermelho (`test:`) | Commit verde (`feat:`/`fix:`) | Refatoração posterior |
 |---|---|---|---|---|
-| RN-01 | `Rn01IdentificadorCompradorTest` (os testes de ataque `ana\n`, dígitos árabes e cirílico entraram no commit `63521f5`) e o teste de caracterização atualizado `rejeitaIdentificadorInvalido`, em `CaracterizacaoEntradaTest` | `77fe19b` | `d16441c` | Extract Constant na regex do id e remoção das constantes de tamanho sem uso (commit `90033c0`) |
+| RN-01 | `Rn01IdentificadorCompradorTest` (presença, tamanho de 3 a 30, caracteres permitidos e ataques `ana\n`, dígitos árabes e cirílico) e a caracterização atualizada `rejeitaIdentificadorInvalido`, em `CaracterizacaoEntradaTest`. Limites aceitos em `e0253b4`; ataques em `63521f5` | `d01d155` (nulo/vazio), `b1eb706` (> 30), `197085e` (< 3), `77fe19b` (caracteres) | `ef31285`, `35af9fa`, `4f6a21c`, `d16441c` | Simplify Conditional Expression (`5557072`); Replace Magic Number with Symbolic Constant (`90a9e47`); Replace Magic Literal na regex do id, removendo as constantes de tamanho que ficaram sem uso (`90033c0`) |
 | RN-02 | | | | |
 | RN-03 | | | | |
 | RN-04 | | | | |
@@ -39,7 +39,7 @@ _Em até 10 linhas: antes (o legado) e depois (suas classes e responsabilidades)
 
 | Técnica defensiva | Onde foi aplicada | Problema que evita | Teste que ataca a defesa | Custo / efeito colateral |
 |---|---|---|---|---|
-| Barricada | | | | |
+| Barricada | `SistemaCompras.receberLista`, validação do identificador com `FORMATO_ID_COMPRADOR` e `matches()` | Identificador malicioso ou fora do formato entrando no sistema | `Rn01IdentificadorCompradorTest`, ataques `ana\n`, dígitos árabes e cirílico (`63521f5`) | Uma verificação de regex por chamada; mensagem genérica, que não diz qual parte do id está errada |
 | Fail fast / pré-condição | | | | |
 | Asserção | | | | |
 | Exceção com contexto | | | | |
