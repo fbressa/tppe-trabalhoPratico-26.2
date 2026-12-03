@@ -63,11 +63,9 @@ public class CaracterizacaoEntradaTest {
 
     // 3
     @Test
-    public void aceitaIdentificadorDeCompradorInvalido() {
-        sistema.receberLista("ANA COM ESPAÇO", lista("LEI-0001", 2));
-        ResultadoRodada resultado = sistema.fecharRodada();
-
-        assertEquals("ANA COM ESPAÇO", resultado.getPedidos().get(0).getCompradorId());
+    public void rejeitaIdentificadorInvalido() {
+        assertThrows(EntradaInvalidaException.class,
+                () -> sistema.receberLista("ANA COM ESPAÇO", lista("LEI-0001", 2)));
     }
 
     // 4

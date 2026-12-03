@@ -9,8 +9,8 @@ import java.util.regex.Pattern;
  * (código legado: funciona "na maioria dos casos")
  */
 public class SistemaCompras {
-    private static final int TAMANHO_MINIMO_ID_COMPRADOR = 3;
-    private static final int TAMANHO_MAXIMO_ID_COMPRADOR = 30;
+    /** RN-01: formato do identificador de comprador (casa o texto inteiro, só ASCII). */
+    private static final String FORMATO_ID_COMPRADOR = "[a-z0-9][a-z0-9_.-]{2,29}";
     private static final Pattern FORMATO_SKU = Pattern.compile("[A-Z]{3}-[0-9]{4}");
     private static final int MAXIMO_ITENS_LISTA = 20;
     private static final int QUANTIDADE_MINIMA = 1;
@@ -28,9 +28,7 @@ public class SistemaCompras {
 
     // recebe a lista de um comprador
     public void receberLista(String compradorId, Map<String, Integer> itens) {
-        if (compradorId == null
-                || compradorId.length() < TAMANHO_MINIMO_ID_COMPRADOR
-                || compradorId.length() > TAMANHO_MAXIMO_ID_COMPRADOR) {
+        if (compradorId == null || !compradorId.matches(FORMATO_ID_COMPRADOR)) {
             throw new EntradaInvalidaException("identificador de comprador inválido");
         }
         if (itens == null || itens.isEmpty() || itens.size() > MAXIMO_ITENS_LISTA) {

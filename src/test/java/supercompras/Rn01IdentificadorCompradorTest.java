@@ -72,6 +72,47 @@ public class Rn01IdentificadorCompradorTest {
         }
     }
 
+    @Test
+    public void rejeitaIdentificadorComLetraMaiuscula() {
+        assertIdRejeitado("Ana");
+    }
+
+    @Test
+    public void rejeitaIdentificadorQueComecaComUnderscore() {
+        assertIdRejeitado("_ana");
+    }
+
+    @Test
+    public void rejeitaIdentificadorComEspaco() {
+        assertIdRejeitado("ana maria");
+    }
+
+    @Test
+    public void rejeitaIdentificadorComAcento() {
+        assertIdRejeitado("jo\u00e3o");
+    }
+
+    @Test
+    public void rejeitaIdentificadorComQuebraDeLinhaNoFim() {
+        assertIdRejeitado("ana\n");
+    }
+
+    @Test
+    public void rejeitaIdentificadorComDigitosArabesIndicos() {
+        assertIdRejeitado("\u0661\u0662\u0663");
+    }
+
+    @Test
+    public void rejeitaIdentificadorComLetraCirilica() {
+        assertIdRejeitado("\u0430na");
+    }
+
+    /** O identificador é rejeitado: receberLista lança EntradaInvalidaException. */
+    private void assertIdRejeitado(String compradorId) {
+        assertThrows(EntradaInvalidaException.class,
+                () -> sistema.receberLista(compradorId, listaValida()));
+    }
+
     /** O identificador é aceito: a lista é guardada e gera um pedido com esse comprador. */
     private static void assertAceito(String compradorId) {
         MercadoFalso mercado = new MercadoFalso("A").comPreco("LEI-0001", "1.00");
