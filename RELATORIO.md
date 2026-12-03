@@ -22,7 +22,7 @@ _Em até 10 linhas: antes (o legado) e depois (suas classes e responsabilidades)
 
 | Regra | Teste(s) que a especificam | Commit vermelho (`test:`) | Commit verde (`feat:`/`fix:`) | Refatoração posterior |
 |---|---|---|---|---|
-| RN-01 | | | | |
+| RN-01 | `Rn01IdentificadorCompradorTest` (os testes de ataque `ana\n`, dígitos árabes e cirílico entraram no commit `63521f5`) e o teste de caracterização atualizado `rejeitaIdentificadorInvalido`, em `CaracterizacaoEntradaTest` | `77fe19b` | `d16441c` | Extract Constant na regex do id e remoção das constantes de tamanho sem uso (commit `90033c0`) |
 | RN-02 | | | | |
 | RN-03 | | | | |
 | RN-04 | | | | |
