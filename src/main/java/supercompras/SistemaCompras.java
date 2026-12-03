@@ -8,6 +8,9 @@ import java.util.*;
  * (código legado: funciona "na maioria dos casos")
  */
 public class SistemaCompras {
+    private static final int TAMANHO_MINIMO_ID_COMPRADOR = 3;
+    private static final int TAMANHO_MAXIMO_ID_COMPRADOR = 30;
+
     public List<Mercado> mercados;
     public PedidoRepositorio repo;
     public Map<String, Map<String, Integer>> listas = new LinkedHashMap<>();
@@ -20,6 +23,11 @@ public class SistemaCompras {
 
     // recebe a lista de um comprador
     public void receberLista(String compradorId, Map<String, Integer> itens) {
+        if (compradorId == null
+                || compradorId.length() < TAMANHO_MINIMO_ID_COMPRADOR
+                || compradorId.length() > TAMANHO_MAXIMO_ID_COMPRADOR) {
+            throw new EntradaInvalidaException("identificador de comprador inválido");
+        }
         System.out.println("Recebendo lista de " + compradorId + " com itens " + itens);
         if (itens == null) {
             return;
