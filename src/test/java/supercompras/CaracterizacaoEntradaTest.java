@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 
 import org.junit.Before;
+import org.junit.Ignore;
 import org.junit.Test;
 
 /**
@@ -44,6 +45,11 @@ public class CaracterizacaoEntradaTest {
     }
 
     // 2
+    // Registra o comportamento do legado antes da RN-02: a lista nula era descartada em
+    // silêncio. Desde a RN-02 ela é rejeitada com EntradaInvalidaException
+    // (ver Rn02ListaDeComprasTest.rejeitaListaNula), então este teste não vale mais.
+    // Fica ignorado apenas como documentação do comportamento antigo.
+    @Ignore("comportamento do legado substituído pela RN-02: lista nula agora é rejeitada")
     @Test
     public void listaNulaEhIgnoradaSemErro() {
         sistema.receberLista("ana", null);
@@ -63,6 +69,11 @@ public class CaracterizacaoEntradaTest {
     }
 
     // 4
+    // Registra o comportamento do legado antes da RN-02: SKU e quantidade inválidos eram
+    // aceitos. Desde a RN-02 o SKU "x" é rejeitado com EntradaInvalidaException
+    // (ver Rn02ListaDeComprasTest.rejeitaSkuForaDoFormato), então este teste não vale mais.
+    // Fica ignorado apenas como documentação do comportamento antigo.
+    @Ignore("comportamento do legado substituído pela RN-02: SKU fora do formato agora é rejeitado")
     @Test
     public void aceitaSkuEQuantidadeInvalidos() {
         mercado.comPreco("x", "1.00");
