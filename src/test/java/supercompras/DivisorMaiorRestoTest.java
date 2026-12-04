@@ -2,8 +2,10 @@ package supercompras;
 
 import static org.junit.Assert.*;
 
-import java.util.Map;
+import java.math.BigDecimal;
 import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 import org.junit.Test;
 
@@ -49,5 +51,29 @@ public class DivisorMaiorRestoTest {
 
         assertEquals(Long.valueOf(0), centavosPorComprador.get("ana"));
         assertEquals(Long.valueOf(0), centavosPorComprador.get("bia"));
+    }
+
+    //A linha do lote do SKU (arredondar(preço * quantidade do lote)) deve ser repartida proporcionalmente à quantidade pedida por cada comprador usando o método do maior resto, sem criar nem perder centavos.
+    @Test
+    public void valorPorSkuEhRepartidoProporcionalmenteAQuantidadePedida() {
+        MercadoFalso mercado = new MercadoFalso("A")
+                .comPreco("LEI-0001", "1.005")
+                .comFrete("0.00");
+        SistemaCompras sistema = new SistemaCompras(List.of(mercado), new RepositorioEmMemoria());
+
+        Map<String, Integer> daAna = new HashMap<>();
+        daAna.put("LEI-0001", 1);
+        Map<String, Integer> daBia = new HashMap<>();
+        daBia.put("LEI-0001", 1);
+        sistema.receberLista("ana", daAna);
+        sistema.receberLista("bia", daBia);
+
+        ResultadoRodada resultado = sistema.fecharRodada();
+
+        Pedido pedidoAna = resultado.getPedidos().get(0);
+        Pedido pedidoBia = resultado.getPedidos().get(1);
+
+        assertEquals(new BigDecimal("1.01"), pedidoAna.getValoresPorSku().get("LEI-0001"));
+        assertEquals(new BigDecimal("1.00"), pedidoBia.getValoresPorSku().get("LEI-0001"));
     }
 }
