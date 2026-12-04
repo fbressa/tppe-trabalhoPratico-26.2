@@ -76,4 +76,5 @@ public class DivisorMaiorRestoTest {
         assertEquals(new BigDecimal("1.01"), pedidoAna.getValoresPorSku().get("LEI-0001"));
         assertEquals(new BigDecimal("1.00"), pedidoBia.getValoresPorSku().get("LEI-0001"));
     }
+
 }

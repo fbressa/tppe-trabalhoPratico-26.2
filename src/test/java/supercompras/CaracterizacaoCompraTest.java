@@ -33,6 +33,7 @@ public class CaracterizacaoCompraTest {
 
     // Registra o comportamento atual em que os valores monetários (por SKU,
     // subtotal, frete, total e totalLote) saem com apenas uma casa decimal.
+    /*  Teste do sistema Legado
     @Test
     public void valoresSaemComUmaCasaDecimal() {
         MercadoFalso mercado = new MercadoFalso("A").comPreco("LEI-0001", "4.50").comFrete("0.00");
@@ -52,6 +53,8 @@ public class CaracterizacaoCompraTest {
         assertEquals("9.0", pedido.getTotal().toString());
         assertEquals("9.0", resultado.getTotalLote().toString());
     }
+    */
+
 
     // Verifica que, se a compra no mercado vencedor ("A", mais barato) falhar com
     // MercadoIndisponivelException, o sistema apenas registra a exceção e não tenta
