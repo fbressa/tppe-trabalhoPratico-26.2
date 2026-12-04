@@ -55,10 +55,12 @@ public class CaracterizacaoCompraTest {
 
     // Verifica que, se a compra no mercado vencedor ("A", mais barato) falhar com
     // MercadoIndisponivelException, o sistema apenas registra a exceção e não tenta
-    // comprar no próximo mercado ("B", mais caro): "A" recebe uma tentativa e "B" não recebe nenhuma
+    // comprar no próximo mercado ("B", mais caro): "A" recebe uma tentativa e "B"
+    // não recebe nenhuma
     @Test
     public void seACompraFalhaNaoTentautroMe2rcado() {
-        MercadoFalso a = new MercadoFalso("A").comPreco("LEI-0001", "1.00").falhandoAoComprar(new MercadoIndisponivelException("x"));
+        MercadoFalso a = new MercadoFalso("A").comPreco("LEI-0001", "1.00")
+                .falhandoAoComprar(new MercadoIndisponivelException("x"));
         MercadoFalso b = new MercadoFalso("B").comPreco("LEI-0001", "5.00");
         SistemaCompras sistema = new SistemaCompras(List.of(a, b), new RepositorioEmMemoria());
 
@@ -73,11 +75,14 @@ public class CaracterizacaoCompraTest {
         assertNull(resultado.getProtocolo());
     }
 
-    // Registra que, quando a compra falha no mercado vencedor, o protocolo da rodada
-    // e do pedido ficam null, e o id do pedido é montado como "null-<compradorId>" ("null-ana").
+    // Registra que, quando a compra falha no mercado vencedor, o protocolo da
+    // rodada
+    // e do pedido ficam null, e o id do pedido é montado como "null-<compradorId>"
+    // ("null-ana").
     @Test
     public void compraFalhandoDeixaProtocoloNullEIdDoPedidoNullAna() {
-        MercadoFalso a = new MercadoFalso("A").comPreco("LEI-0001", "1.00").falhandoAoComprar(new MercadoIndisponivelException("x"));
+        MercadoFalso a = new MercadoFalso("A").comPreco("LEI-0001", "1.00")
+                .falhandoAoComprar(new MercadoIndisponivelException("x"));
         MercadoFalso b = new MercadoFalso("B").comPreco("LEI-0001", "5.00");
         SistemaCompras sistema = new SistemaCompras(List.of(a, b), new RepositorioEmMemoria());
 
@@ -94,7 +99,8 @@ public class CaracterizacaoCompraTest {
     }
 
     // Registra que o mapa de preços entregue ao método comprar() é mutável:
-    // após fecharRodada(), alterar mercado.precosRecebidosNaCompra não lança exceção.
+    // após fecharRodada(), alterar mercado.precosRecebidosNaCompra não lança
+    // exceção.
     @Test
     public void precosEntreguesAComprarPodemSerAlterados() {
         MercadoFalso mercado = new MercadoFalso("A").comPreco("LEI-0001", "1.00");
@@ -110,7 +116,7 @@ public class CaracterizacaoCompraTest {
         assertEquals(BigDecimal.ONE, mercado.precosRecebidosNaCompra.get("XXX-0000"));
     }
 
-        @Test
+    @Test
     public void freteDivididoPorTresPerdeUmCentavo() {
         MercadoFalso mercado = new MercadoFalso("A").comPreco("LEI-0001", "1.00").comFrete("10.00");
         SistemaCompras sistema = new SistemaCompras(List.of(mercado), new RepositorioEmMemoria());
