@@ -13,6 +13,12 @@ public class DivisorMaiorResto {
         }
 
         Map<String, Long> centavos = new HashMap<>();
+        if (somaDosPesos == 0) {
+            for (String comprador : pesos.keySet()) {
+                centavos.put(comprador, 0L);
+            }
+            return centavos;
+        }
         Map<String, Long> restos = new HashMap<>();
         long somaDosQuocientes = 0; 
         for(String comprador : pesos.keySet()){
