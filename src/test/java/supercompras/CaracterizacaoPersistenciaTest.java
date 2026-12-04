@@ -5,6 +5,10 @@ import static org.junit.Assert.*;
 import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import org.junit.Test;
 
 public class CaracterizacaoPersistenciaTest {
@@ -21,6 +25,20 @@ public class CaracterizacaoPersistenciaTest {
         p.getItens().put("LEI-0001", 1);
         p.getValoresPorSku().put("LEI-0001", new BigDecimal("1.00"));
         return p;
+
+    }
+
+        private SistemaCompras sistemaCom(PedidoRepositorio repositorio) {
+        MercadoFalso mercado = new MercadoFalso("MercadoA").comPreco("LEI-0001", "1.00");
+        List<Mercado> mercados = new ArrayList<>();
+        mercados.add(mercado);
+        return new SistemaCompras(mercados, repositorio);
+    }
+
+    private Map<String, Integer> listaSimples() {
+        Map<String, Integer> itens = new HashMap<>();
+        itens.put("LEI-0001", 1);
+        return itens;
     }
 
     @Test
@@ -50,5 +68,42 @@ public class CaracterizacaoPersistenciaTest {
         repo.salvar(pedidoDe("ana", "O'Brien"));
 
         assertEquals(0, repo.buscarPorComprador("ana").size());
+    }
+
+    @Test
+    public void listaDePedidosDoResultadoPodeSerAlteradaPorFora() {
+        SistemaCompras sistema = sistemaCom(new RepositorioEmMemoria());
+        sistema.receberLista("ana", listaSimples());
+
+        ResultadoRodada resultado = sistema.fecharRodada();
+
+        resultado.getPedidos().clear();
+
+        assertTrue(resultado.getPedidos().isEmpty());
+    }
+
+    @Test
+    public void fecharRodadaSemListasNaoDaErroEDevolvePedidosVazios() {
+        SistemaCompras sistema = sistemaCom(new RepositorioEmMemoria());
+
+        ResultadoRodada resultado = sistema.fecharRodada();
+
+        assertTrue(resultado.getPedidos().isEmpty());
+    }
+
+    @Test
+    public void falhaAoSalvarUmPedidoInterrompeOsSeguintes() {
+        RepositorioEmMemoria repo = new RepositorioEmMemoria().falhandoParaComprador("ana");
+        SistemaCompras sistema = sistemaCom(repo);
+        sistema.receberLista("ana", listaSimples());
+        sistema.receberLista("bia", listaSimples());
+
+        try {
+            sistema.fecharRodada();
+            fail("era esperado que a falha de salvar subisse como RuntimeException");
+        } catch (RuntimeException esperada) {
+        }
+
+        assertEquals(0, repo.salvos.size());
     }
 }
