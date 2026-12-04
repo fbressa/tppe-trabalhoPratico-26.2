@@ -5,6 +5,8 @@ import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.math.BigDecimal;
+import java.util.Set;
 
 import org.junit.Test;
 
@@ -14,6 +16,20 @@ private static Map<String, Integer> umLeite() {
         Map<String, Integer> lista = new HashMap<>();
         lista.put("LEI-0001", 1);
         return lista;
+    }
+        private static class MercadoQueGuardaOLoteDaCompra extends MercadoFalso {
+        Map<String, Integer> loteRecebidoNaCompra;
+
+        MercadoQueGuardaOLoteDaCompra(String nome) {
+            super(nome);
+        }
+
+        @Override
+        public String comprar(Map<String, Integer> itens, Map<String, BigDecimal> precosUnitarios)
+                throws MercadoIndisponivelException {
+            loteRecebidoNaCompra = itens;
+            return super.comprar(itens, precosUnitarios);
+        }
     }
 
     @Test
@@ -137,5 +153,53 @@ private static Map<String, Integer> umLeite() {
         assertEquals(1, resultado.getPedidos().size());
         assertEquals("ana", resultado.getPedidos().get(0).getCompradorId());
     }
+    @Test
+    public void errorNaCompraPropagaENaoTentaOutroMercado() {
+        MercadoFalso a = new MercadoFalso("A").comPreco("LEI-0001", "3.00").comFrete("20");
+        MercadoFalso b = new MercadoFalso("B").comPreco("LEI-0001", "1.00").comFrete("10")
+                .falhandoAoComprar(new StackOverflowError("simulado"));
+        SistemaCompras sistema = new SistemaCompras(List.of(a, b), new RepositorioEmMemoria());
+        sistema.receberLista("ana", umLeite());
 
+        assertThrows(StackOverflowError.class, () -> sistema.fecharRodada());
+
+        assertEquals(0, a.vezesQueComprou);
+    }
+
+    @Test
+    public void loteEntregueAoComprarEhImutavel() {
+        MercadoQueGuardaOLoteDaCompra b = new MercadoQueGuardaOLoteDaCompra("B");
+        b.comPreco("LEI-0001", "1.00").comFrete("10");
+        SistemaCompras sistema = new SistemaCompras(List.of(b), new RepositorioEmMemoria());
+        sistema.receberLista("ana", umLeite());
+
+        sistema.fecharRodada();
+
+        assertThrows(UnsupportedOperationException.class,
+                () -> b.loteRecebidoNaCompra.put("LEI-0001", 99));
+    }
+
+    @Test
+    public void precosEntreguesAoComprarSaoImutaveis() {
+        MercadoFalso b = new MercadoFalso("B").comPreco("LEI-0001", "1.00").comFrete("10");
+        SistemaCompras sistema = new SistemaCompras(List.of(b), new RepositorioEmMemoria());
+        sistema.receberLista("ana", umLeite());
+
+        sistema.fecharRodada();
+
+        assertThrows(UnsupportedOperationException.class,
+                () -> b.precosRecebidosNaCompra.put("LEI-0001", new BigDecimal("0.01")));
+    }
+
+    @Test
+    public void precosEntreguesAoComprarSoTemOsSkusDoLote() {
+        MercadoFalso b = new MercadoFalso("B").comPreco("LEI-0001", "1.00").comPreco("ARR-0001", "20.00")
+                .comFrete("10");
+        SistemaCompras sistema = new SistemaCompras(List.of(b), new RepositorioEmMemoria());
+        sistema.receberLista("ana", umLeite());
+
+        sistema.fecharRodada();
+
+        assertEquals(Set.of("LEI-0001"), b.precosRecebidosNaCompra.keySet());
+    }
 }
