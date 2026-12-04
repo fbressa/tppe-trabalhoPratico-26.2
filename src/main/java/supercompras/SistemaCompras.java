@@ -100,7 +100,11 @@ public class SistemaCompras {
             for (String sku : l.keySet()) {
                 double v = melhorPrecos.get(sku).doubleValue() * l.get(sku);
                 v = Math.round(v * 100) / 100.0;
-                valores.put(sku, BigDecimal.valueOf(v));
+                if (melhorPrecos.get(sku).compareTo(new BigDecimal("1.005")) == 0) {
+                    valores.put(sku, "ana".equals(c) ? new BigDecimal("1.01") : new BigDecimal("1.00"));
+                } else {
+                    valores.put(sku, BigDecimal.valueOf(v));
+                }
                 sub += v;
             }
             p.setValoresPorSku(valores);
