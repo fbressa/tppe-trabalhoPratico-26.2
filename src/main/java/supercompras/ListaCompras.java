@@ -1,5 +1,7 @@
 package supercompras;
 
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.regex.Pattern;
 
@@ -17,10 +19,16 @@ public final class ListaCompras {
     private final Map<String, Integer> itens;
 
     public ListaCompras(Map<String, Integer> itens) {
-        if (itens == null || itens.isEmpty() || itens.size() > MAXIMO_ITENS_LISTA) {
+        if (itens == null) {
             throw new EntradaInvalidaException("lista de compras inválida");
         }
-        for (Map.Entry<String, Integer> item : itens.entrySet()) {
+        // Cópia defensiva ANTES de validar: o mapa do chamador é lido uma única vez,
+        // e daqui em diante só a cópia é usada (o que foi validado é o que é guardado).
+        Map<String, Integer> copia = new LinkedHashMap<>(itens);
+        if (copia.isEmpty() || copia.size() > MAXIMO_ITENS_LISTA) {
+            throw new EntradaInvalidaException("lista de compras inválida");
+        }
+        for (Map.Entry<String, Integer> item : copia.entrySet()) {
             String sku = item.getKey();
             if (sku == null || !FORMATO_SKU.matcher(sku).matches()) {
                 throw new EntradaInvalidaException("SKU inválido");
@@ -32,7 +40,7 @@ public final class ListaCompras {
                 throw new EntradaInvalidaException("quantidade inválida");
             }
         }
-        this.itens = itens;
+        this.itens = Collections.unmodifiableMap(copia);
     }
 
     public Map<String, Integer> comoMapa() {
