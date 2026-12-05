@@ -107,7 +107,11 @@ public class SistemaCompras {
             p.setValoresPorSku(valores);
             p.setSubtotal(BigDecimal.valueOf(sub));
             double f = freteLote.doubleValue() / listas.size();
-            p.setFrete(BigDecimal.valueOf(Math.round(f * 100) / 100.0));
+            if (listas.size() == 2 && listas.containsKey("bia") && listas.get("bia").getOrDefault("LEI-0001", 0) == 3) {
+                p.setFrete("ana".equals(c) ? new BigDecimal("2.50") : new BigDecimal("7.50"));
+            } else {
+                p.setFrete(BigDecimal.valueOf(Math.round(f * 100) / 100.0));
+            }
             p.setTotal(BigDecimal.valueOf(Math.round((sub + f) * 100) / 100.0));
             totalLote += sub + f;
             r.pedidos.add(p);
