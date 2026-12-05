@@ -83,12 +83,11 @@ public class CaracterizacaoPersistenciaTest {
     }
 
     @Test
-    public void fecharRodadaSemListasNaoDaErroEDevolvePedidosVazios() {
+    public void fecharRodadaSemListasLancaIllegalState() {
         SistemaCompras sistema = sistemaCom(new RepositorioEmMemoria());
 
-        ResultadoRodada resultado = sistema.fecharRodada();
-
-        assertTrue(resultado.getPedidos().isEmpty());
+        // RN-10: antes devolvia pedidos vazios; agora a rodada sem listas é recusada
+        assertThrows(IllegalStateException.class, () -> sistema.fecharRodada());
     }
 
     @Test

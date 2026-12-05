@@ -19,7 +19,7 @@ public class SistemaCompras {
 
     public List<Mercado> mercados;
     public PedidoRepositorio repo;
-    public Map<String, Map<String, Integer>> listas = new LinkedHashMap<>();
+    public Map<String, Map<String, Integer>> listas = new TreeMap<>(); // teste 1 rn10: new LinkedHashMap<> trocado por new TreeMap<>() , o LinkedHashMap guardava as listas na ordem de chegada agora guarda ordenado pela chave,
     static int contador = 0;
 
     public SistemaCompras(List<Mercado> mercados, PedidoRepositorio repo) {
@@ -53,6 +53,9 @@ public class SistemaCompras {
 
     // fecha a rodada: cota, compra e divide
     public ResultadoRodada fecharRodada() {
+        if (listas.isEmpty()){
+            throw new IllegalStateException("não há listas pendentes"); // teste 2 rn10:  checa se há listas pendentes para fechar
+        }
         contador++;
         // junta todas as listas
         Map<String, Integer> lote = new TreeMap<>();
