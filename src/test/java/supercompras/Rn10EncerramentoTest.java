@@ -90,4 +90,51 @@ public class Rn10EncerramentoTest {
         // O mercado comprou uma única vez.
         assertEquals(1, mercado.vezesQueComprou);
     }
+
+    // Lê, na ordem em que chegaram ao repositório, de quem eram os pedidos salvos.
+    private List<String> compradoresSalvos(RepositorioEmMemoria repo) {
+        List<String> compradores = new ArrayList<>();
+        for (Pedido p : repo.salvos) {
+            compradores.add(p.getCompradorId());
+        }
+        return compradores;
+    }
+
+    // RN-10: "Os pedidos são entregues ao repositório um a um, em ordem
+    // crescente de comprador".
+    @Test
+    public void pedidosSaoSalvosEmOrdemCrescenteDeComprador() {
+        // Montagem: as listas chegam fora da ordem alfabética.
+        RepositorioEmMemoria repo = new RepositorioEmMemoria();
+        SistemaCompras sistema = sistemaCom(repo);
+        sistema.receberLista("carla", umLeite());
+        sistema.receberLista("ana", umLeite());
+        sistema.receberLista("bia", umLeite());
+
+        // Ação.
+        sistema.fecharRodada();
+
+        // Verificação: o repositório recebeu um pedido por comprador, em ordem
+        // alfabética, independentemente da ordem de chegada.
+        assertEquals(List.of("ana", "bia", "carla"), compradoresSalvos(repo));
+    }
+
+    // RN-10: "A falha de um pedido não impede o salvamento dos demais".
+    @Test
+    public void falhaDeUmPedidoNaoImpedeOSalvamentoDosDemais() {
+        // Montagem: o pedido da ana (o primeiro a ser salvo) falha; as listas
+        // já chegam em ordem alfabética para este teste não depender do anterior.
+        RepositorioEmMemoria repo = new RepositorioEmMemoria().falhandoParaComprador("ana");
+        SistemaCompras sistema = sistemaCom(repo);
+        sistema.receberLista("ana", umLeite());
+        sistema.receberLista("bia", umLeite());
+        sistema.receberLista("carla", umLeite());
+
+        // Ação: a rodada termina com erro. O tipo exato da exceção é cobrado na
+        // próxima frase da regra; aqui só importa o que foi salvo.
+        assertThrows(RuntimeException.class, () -> sistema.fecharRodada());
+
+        // Verificação: mesmo com a falha da ana, bia e carla foram salvas.
+        assertEquals(List.of("bia", "carla"), compradoresSalvos(repo));
+    }
 }
