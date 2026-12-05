@@ -1,0 +1,109 @@
+package supercompras;
+
+import static org.junit.Assert.*;
+
+import java.math.BigDecimal;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import org.junit.Test;
+
+public class CaracterizacaoPersistenciaTest {
+
+    private Pedido pedidoDe(String comprador, String mercado) {
+        Pedido p = new Pedido();
+        p.setId("P-" + comprador);
+        p.setCompradorId(comprador);
+        p.setMercado(mercado);
+        p.setProtocolo("P");
+        p.setSubtotal(new BigDecimal("1.00"));
+        p.setFrete(new BigDecimal("0.00"));
+        p.setTotal(new BigDecimal("1.00"));
+        p.getItens().put("LEI-0001", 1);
+        p.getValoresPorSku().put("LEI-0001", new BigDecimal("1.00"));
+        return p;
+
+    }
+
+        private SistemaCompras sistemaCom(PedidoRepositorio repositorio) {
+        MercadoFalso mercado = new MercadoFalso("MercadoA").comPreco("LEI-0001", "1.00");
+        List<Mercado> mercados = new ArrayList<>();
+        mercados.add(mercado);
+        return new SistemaCompras(mercados, repositorio);
+    }
+
+    private Map<String, Integer> listaSimples() {
+        Map<String, Integer> itens = new HashMap<>();
+        itens.put("LEI-0001", 1);
+        return itens;
+    }
+
+    @Test
+    public void salvarEBuscarFuncionaNoCasoSimples() throws Exception {
+        Connection conexao = DriverManager.getConnection("jdbc:h2:mem:simples;DB_CLOSE_DELAY=-1");
+        PedidoRepositorioJdbc repo = new PedidoRepositorioJdbc(conexao);
+        repo.salvar(pedidoDe("ana", "A"));
+
+        assertEquals(1, repo.buscarPorComprador("ana").size());
+    }
+
+    @Test
+    public void buscaComSqlInjectionDevolvePedidosDeOutrasPessoas() throws Exception {
+        Connection conexao = DriverManager.getConnection("jdbc:h2:mem:injecao;DB_CLOSE_DELAY=-1");
+        PedidoRepositorioJdbc repo = new PedidoRepositorioJdbc(conexao);
+        repo.salvar(pedidoDe("ana", "A"));
+        repo.salvar(pedidoDe("bia", "A"));
+
+        assertEquals(2, repo.buscarPorComprador("x' OR '1'='1").size());
+    }
+
+    @Test
+    public void mercadoComAspasNaoEhSalvoEOErroEhEngolido() throws Exception {
+        Connection conexao = DriverManager.getConnection("jdbc:h2:mem:aspas;DB_CLOSE_DELAY=-1");
+        PedidoRepositorioJdbc repo = new PedidoRepositorioJdbc(conexao);
+
+        repo.salvar(pedidoDe("ana", "O'Brien"));
+
+        assertEquals(0, repo.buscarPorComprador("ana").size());
+    }
+
+    @Test
+    public void listaDePedidosDoResultadoPodeSerAlteradaPorFora() {
+        SistemaCompras sistema = sistemaCom(new RepositorioEmMemoria());
+        sistema.receberLista("ana", listaSimples());
+
+        ResultadoRodada resultado = sistema.fecharRodada();
+
+        resultado.getPedidos().clear();
+
+        assertTrue(resultado.getPedidos().isEmpty());
+    }
+
+    @Test
+    public void fecharRodadaSemListasNaoDaErroEDevolvePedidosVazios() {
+        SistemaCompras sistema = sistemaCom(new RepositorioEmMemoria());
+
+        ResultadoRodada resultado = sistema.fecharRodada();
+
+        assertTrue(resultado.getPedidos().isEmpty());
+    }
+
+    @Test
+    public void falhaAoSalvarUmPedidoInterrompeOsSeguintes() {
+        RepositorioEmMemoria repo = new RepositorioEmMemoria().falhandoParaComprador("ana");
+        SistemaCompras sistema = sistemaCom(repo);
+        sistema.receberLista("ana", listaSimples());
+        sistema.receberLista("bia", listaSimples());
+
+        try {
+            sistema.fecharRodada();
+            fail("era esperado que a falha de salvar subisse como RuntimeException");
+        } catch (RuntimeException esperada) {
+        }
+
+        assertEquals(0, repo.salvos.size());
+    }
+}
