@@ -1,6 +1,7 @@
 package supercompras;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.*;
 import java.util.regex.Pattern;
 
@@ -108,6 +109,7 @@ public class SistemaCompras {
             freteLote = vencedor.frete(lote);
         } catch (Exception e) {
         }
+        Map<String, Map<String, BigDecimal>> valoresPorSku = repartirTodosOsSkus(lote, melhorPrecos);
         double totalLote = 0;
         // divide entre os compradores
         for (String c : listas.keySet()) {
@@ -121,10 +123,9 @@ public class SistemaCompras {
             double sub = 0;
             Map<String, BigDecimal> valores = new HashMap<>();
             for (String sku : l.keySet()) {
-                double v = melhorPrecos.get(sku).doubleValue() * l.get(sku);
-                v = Math.round(v * 100) / 100.0;
-                valores.put(sku, BigDecimal.valueOf(v));
-                sub += v;
+                BigDecimal valorSku = valoresPorSku.get(sku).get(c);
+                valores.put(sku, valorSku);
+                sub += valorSku.doubleValue();
             }
             p.setValoresPorSku(valores);
             p.setSubtotal(BigDecimal.valueOf(sub));
@@ -138,5 +139,46 @@ public class SistemaCompras {
         r.totalLote = BigDecimal.valueOf(Math.round(totalLote * 100) / 100.0);
         listas.clear();
         return r;
+    }
+
+    private Map<String, Map<String, BigDecimal>> repartirTodosOsSkus(
+            Map<String, Integer> lote,
+            Map<String, BigDecimal> precos) {
+        Map<String, Map<String, BigDecimal>> resultado = new HashMap<>();
+        for (Map.Entry<String, Integer> item : lote.entrySet()) {
+            String sku = item.getKey();
+            resultado.put(sku, repartirSkuEntreCompradores(sku, item.getValue(), precos.get(sku)));
+        }
+        return resultado;
+    }
+
+    private Map<String, BigDecimal> repartirSkuEntreCompradores(
+            String sku,
+            int quantidadeLote,
+            BigDecimal precoUnitario) {
+        long linhaEmCentavos = calcularLinhaEmCentavos(precoUnitario, quantidadeLote);
+        Map<String, Long> pesos = extrairPesosPorComprador(sku);
+        Map<String, Long> centavosPorComprador = DivisorMaiorResto.repartir(linhaEmCentavos, pesos);
+
+        Map<String, BigDecimal> valoresPorComprador = new HashMap<>();
+        for (Map.Entry<String, Long> entry : centavosPorComprador.entrySet()) {
+            valoresPorComprador.put(entry.getKey(), BigDecimal.valueOf(entry.getValue(), 2));
+        }
+        return valoresPorComprador;
+    }
+
+    private long calcularLinhaEmCentavos(BigDecimal precoUnitario, int quantidade) {
+        return precoUnitario.multiply(BigDecimal.valueOf(quantidade)).setScale(2, RoundingMode.HALF_EVEN).movePointRight(2).longValueExact();
+    }
+
+    private Map<String, Long> extrairPesosPorComprador(String sku) {
+        Map<String, Long> pesos = new HashMap<>();
+        for (Map.Entry<String, Map<String, Integer>> entry : listas.entrySet()) {
+            Integer quantidade = entry.getValue().get(sku);
+            if (quantidade != null) {
+                pesos.put(entry.getKey(), quantidade.longValue());
+            }
+        }
+        return pesos;
     }
 }
