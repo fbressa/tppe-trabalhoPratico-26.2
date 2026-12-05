@@ -13,6 +13,7 @@ if (Test-Path out) { Remove-Item -Recurse -Force out }
 $main = Get-ChildItem -Recurse src\main\java -Filter *.java | ForEach-Object FullName
 $test = Get-ChildItem -Recurse src\test\java -Filter *.java | ForEach-Object FullName
 
+$ErrorActionPreference = 'Continue'
 javac --release 17 -encoding UTF-8 -d out\main $main
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 javac --release 17 -encoding UTF-8 -d out\test -cp "out\main;libs\*" $test
