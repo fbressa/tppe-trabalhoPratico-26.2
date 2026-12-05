@@ -99,7 +99,9 @@ public class SistemaCompras {
         Map<String, BigDecimal> fretesPorComprador = repartirFretePorSubtotal(freteLote, subtotaisPorComprador);
         BigDecimal totalLote = BigDecimal.ZERO;
         // divide entre os compradores
-        for (String c : listas.keySet()) {
+        List<String> compradoresEmOrdem = new ArrayList<>(listas.keySet());
+        Collections.sort(compradoresEmOrdem);
+        for (String c : compradoresEmOrdem) {
             Pedido p = montarPedido(
                     c,
                     protocolo,
