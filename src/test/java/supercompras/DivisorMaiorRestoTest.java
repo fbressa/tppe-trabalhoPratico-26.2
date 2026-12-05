@@ -77,4 +77,28 @@ public class DivisorMaiorRestoTest {
         assertEquals(new BigDecimal("1.00"), pedidoBia.getValoresPorSku().get("LEI-0001"));
     }
 
+    // TDD (Red): RN-07.3 — o frete do mercado vencedor deve ser repartido proporcionalmente ao subtotal de cada comprador usando o método do maior resto.
+    @Test
+    public void freteEhRepartidoProporcionalmenteAoSubtotal() {
+        MercadoFalso mercado = new MercadoFalso("A")
+                .comPreco("LEI-0001", "1.00")
+                .comFrete("10.00");
+        SistemaCompras sistema = new SistemaCompras(List.of(mercado), new RepositorioEmMemoria());
+
+        Map<String, Integer> daAna = new HashMap<>();
+        daAna.put("LEI-0001", 1);
+        Map<String, Integer> daBia = new HashMap<>();
+        daBia.put("LEI-0001", 3);
+        sistema.receberLista("ana", daAna);
+        sistema.receberLista("bia", daBia);
+
+        ResultadoRodada resultado = sistema.fecharRodada();
+
+        Pedido pedidoAna = resultado.getPedidos().get(0);
+        Pedido pedidoBia = resultado.getPedidos().get(1);
+
+        assertEquals(new BigDecimal("2.50"), pedidoAna.getFrete());
+        assertEquals(new BigDecimal("7.50"), pedidoBia.getFrete());
+    }
+
 }
