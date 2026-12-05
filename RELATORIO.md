@@ -14,8 +14,8 @@ _Em até 10 linhas: antes (o legado) e depois (suas classes e responsabilidades)
 | # | Smell encontrado (nome do catálogo) | Onde estava | Refatoração aplicada (nome) | Teste que protegeu | Commit |
 |---|---|---|---|---|---|
 | 1 | Campos públicos | SistemaCompras.java, campos mercados, repo e listas (linhas 11–13) | | | |
-| 2 | obsessão por primitivos | SistemaCompras.java, linha 22, assinatura receberLista(String compradorId, Map<String, Integer> itens); linha 13, campo Map<String, Map<String, Integer>> listas; linha 27, listas.put(compradorId, itens) | | | 
-| 3 | Exposição de estruturas internas | SistemaCompras.java, receberLista, linha 27: `listas.put(compradorId, itens)` (guarda o mesmo mapa recebido, sem cópia) | | guardaOMesmoMapaRecebidoSemCopia | |
+| 2 | obsessão por primitivos | SistemaCompras.java, linha 22, assinatura receberLista(String compradorId, Map<String, Integer> itens); linha 13, campo Map<String, Map<String, Integer>> listas; linha 27, listas.put(compradorId, itens) | Replace Primitive with Object (`CompradorId`, `ListaCompras`) na entrada de receberLista; o campo listas mantém o tipo original para não interferir no fecharRodada e na RN-07 | ContratoApiTest, CaracterizacaoEntradaTest, Rn01IdentificadorCompradorTest, Rn02ListaDeComprasTest, CaracterizacaoCompraTest | `5b6f92b` (CompradorId), `69ca7c9` (ListaCompras) |
+| 3 | Exposição de estruturas internas | SistemaCompras.java, receberLista, linha 27: `listas.put(compradorId, itens)` (guarda o mesmo mapa recebido, sem cópia) | Cópia defensiva em `ListaCompras`: o mapa recebido é copiado antes da validação e guardado como `Collections.unmodifiableMap` | alterarMapaDepoisDeEnviarNaoAfetaOLote (a caracterização guardaOMesmoMapaRecebidoSemCopia ficou com `@Ignore`) | `f2830f0` (test), `52e24a3` (fix) |
 | 4 | Null como sinal | SistemaCompras.java, receberLista, linhas 24 a 26: `if (itens == null) { return; }` | | listaNulaEhIgnoradaSemErro | |
 
 ## 3. TDD: regra por regra

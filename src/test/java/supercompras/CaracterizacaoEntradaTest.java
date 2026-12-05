@@ -85,6 +85,11 @@ public class CaracterizacaoEntradaTest {
     }
 
     // 5
+    // Registra o comportamento do legado antes da cópia defensiva: o sistema guardava o
+    // mesmo mapa recebido, e alterações do chamador depois do envio chegavam ao lote.
+    // Agora a lista é copiada na entrada (ver alterarMapaDepoisDeEnviarNaoAfetaOLote),
+    // então este teste não vale mais. Fica ignorado apenas como documentação.
+    @Ignore("comportamento do legado substituído: a lista agora é copiada na entrada")
     @Test
     public void guardaOMesmoMapaRecebidoSemCopia() {
         Map<String, Integer> itens = lista("LEI-0001", 2);
@@ -94,5 +99,16 @@ public class CaracterizacaoEntradaTest {
         sistema.fecharRodada();
 
         assertEquals(Integer.valueOf(99), mercado.loteRecebido.get("LEI-0001"));
+    }
+
+    @Test
+    public void alterarMapaDepoisDeEnviarNaoAfetaOLote() {
+        Map<String, Integer> itens = lista("LEI-0001", 2);
+        sistema.receberLista("ana", itens);
+
+        itens.put("LEI-0001", 99);
+        sistema.fecharRodada();
+
+        assertEquals(Integer.valueOf(2), mercado.loteRecebido.get("LEI-0001"));
     }
 }
