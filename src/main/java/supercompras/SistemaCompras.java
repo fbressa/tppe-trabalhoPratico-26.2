@@ -110,35 +110,85 @@ public class SistemaCompras {
         } catch (Exception e) {
         }
         Map<String, Map<String, BigDecimal>> valoresPorSku = repartirTodosOsSkus(lote, melhorPrecos);
-        double totalLote = 0;
+        Map<String, Map<String, BigDecimal>> valoresDoPedidoPorComprador = new HashMap<>();
+        Map<String, BigDecimal> subtotaisPorComprador = new HashMap<>();
+        for (Map.Entry<String, Map<String, Integer>> entry : listas.entrySet()) {
+            String compradorId = entry.getKey();
+            Map<String, BigDecimal> valores = calcularValoresDoComprador(entry.getValue(), compradorId, valoresPorSku);
+            valoresDoPedidoPorComprador.put(compradorId, valores);
+            subtotaisPorComprador.put(compradorId, somarValores(valores));
+        }
+
+        Map<String, BigDecimal> fretesPorComprador = repartirFretePorSubtotal(freteLote, subtotaisPorComprador);
+        BigDecimal totalLote = BigDecimal.ZERO;
         // divide entre os compradores
         for (String c : listas.keySet()) {
-            Map<String, Integer> l = listas.get(c);
-            Pedido p = new Pedido();
-            p.setId(protocolo + "-" + c);
-            p.setCompradorId(c);
-            p.setMercado(vencedor.nome());
-            p.setProtocolo(protocolo);
-            p.setItens(l);
-            double sub = 0;
-            Map<String, BigDecimal> valores = new HashMap<>();
-            for (String sku : l.keySet()) {
-                BigDecimal valorSku = valoresPorSku.get(sku).get(c);
-                valores.put(sku, valorSku);
-                sub += valorSku.doubleValue();
-            }
-            p.setValoresPorSku(valores);
-            p.setSubtotal(BigDecimal.valueOf(sub));
-            double f = freteLote.doubleValue() / listas.size();
-            p.setFrete(BigDecimal.valueOf(Math.round(f * 100) / 100.0));
-            p.setTotal(BigDecimal.valueOf(Math.round((sub + f) * 100) / 100.0));
-            totalLote += sub + f;
+            Pedido p = montarPedido(
+                    c,
+                    protocolo,
+                    vencedor.nome(),
+                    listas.get(c),
+                    valoresDoPedidoPorComprador.get(c),
+                    subtotaisPorComprador.get(c),
+                    fretesPorComprador.get(c));
+            totalLote = totalLote.add(p.getTotal());
             r.pedidos.add(p);
             repo.salvar(p);
         }
-        r.totalLote = BigDecimal.valueOf(Math.round(totalLote * 100) / 100.0);
+        r.totalLote = totalLote.setScale(2, RoundingMode.HALF_EVEN);
         listas.clear();
         return r;
+    }
+
+    private Pedido montarPedido(
+            String compradorId,
+            String protocolo,
+            String nomeMercado,
+            Map<String, Integer> itens,
+            Map<String, BigDecimal> valoresPorSku,
+            BigDecimal subtotal,
+            BigDecimal frete) {
+        Pedido p = new Pedido();
+        p.setId(protocolo + "-" + compradorId);
+        p.setCompradorId(compradorId);
+        p.setMercado(nomeMercado);
+        p.setProtocolo(protocolo);
+        p.setItens(itens);
+        p.setValoresPorSku(valoresPorSku);
+        p.setSubtotal(subtotal);
+        p.setFrete(frete);
+        p.setTotal(subtotal.add(frete).setScale(2, RoundingMode.HALF_EVEN));
+        return p;
+    }
+
+    private Map<String, BigDecimal> calcularValoresDoComprador(
+            Map<String, Integer> itensComprador,
+            String compradorId,
+            Map<String, Map<String, BigDecimal>> valoresPorSku) {
+        Map<String, BigDecimal> valores = new HashMap<>();
+        for (String sku : itensComprador.keySet()) {
+            valores.put(sku, valoresPorSku.get(sku).get(compradorId));
+        }
+        return valores;
+    }
+
+    private BigDecimal somarValores(Map<String, BigDecimal> valores) {
+        BigDecimal soma = BigDecimal.ZERO;
+        for (BigDecimal valor : valores.values()) {
+            soma = soma.add(valor);
+        }
+        return soma.setScale(2, RoundingMode.HALF_EVEN);
+    }
+
+    private Map<String, BigDecimal> repartirFretePorSubtotal(
+            BigDecimal freteLote,
+            Map<String, BigDecimal> subtotaisPorComprador) {
+        long freteEmCentavos = paraCentavos(freteLote);
+        Map<String, Long> pesosPorSubtotal = new HashMap<>();
+        for (Map.Entry<String, BigDecimal> entry : subtotaisPorComprador.entrySet()) {
+            pesosPorSubtotal.put(entry.getKey(), paraCentavos(entry.getValue()));
+        }
+        return repartirEmReais(freteEmCentavos, pesosPorSubtotal);
     }
 
     private Map<String, Map<String, BigDecimal>> repartirTodosOsSkus(
@@ -156,10 +206,13 @@ public class SistemaCompras {
             String sku,
             int quantidadeLote,
             BigDecimal precoUnitario) {
-        long linhaEmCentavos = calcularLinhaEmCentavos(precoUnitario, quantidadeLote);
+        long linhaEmCentavos = paraCentavos(precoUnitario.multiply(BigDecimal.valueOf(quantidadeLote)));
         Map<String, Long> pesos = extrairPesosPorComprador(sku);
-        Map<String, Long> centavosPorComprador = DivisorMaiorResto.repartir(linhaEmCentavos, pesos);
+        return repartirEmReais(linhaEmCentavos, pesos);
+    }
 
+    private Map<String, BigDecimal> repartirEmReais(long totalEmCentavos, Map<String, Long> pesos) {
+        Map<String, Long> centavosPorComprador = DivisorMaiorResto.repartir(totalEmCentavos, pesos);
         Map<String, BigDecimal> valoresPorComprador = new HashMap<>();
         for (Map.Entry<String, Long> entry : centavosPorComprador.entrySet()) {
             valoresPorComprador.put(entry.getKey(), BigDecimal.valueOf(entry.getValue(), 2));
@@ -167,8 +220,8 @@ public class SistemaCompras {
         return valoresPorComprador;
     }
 
-    private long calcularLinhaEmCentavos(BigDecimal precoUnitario, int quantidade) {
-        return precoUnitario.multiply(BigDecimal.valueOf(quantidade)).setScale(2, RoundingMode.HALF_EVEN).movePointRight(2).longValueExact();
+    private long paraCentavos(BigDecimal valor) {
+        return valor.setScale(2, RoundingMode.HALF_EVEN).movePointRight(2).longValueExact();
     }
 
     private Map<String, Long> extrairPesosPorComprador(String sku) {
