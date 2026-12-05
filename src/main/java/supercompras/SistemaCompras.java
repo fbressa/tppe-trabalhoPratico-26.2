@@ -67,9 +67,7 @@ public class SistemaCompras {
             }
         }
         // pede cotacao pra todo mundo
-        Mercado vencedor = null;
-        double melhorTotal = 999999999;
-        Map<String, BigDecimal> melhorPrecos = null;
+        List<Cotacao> cotacoesValidas = new ArrayList<>();
         for (Mercado m : mercados) {
             double total = 0;
             Map<String, BigDecimal> precos = null;
@@ -88,25 +86,29 @@ public class SistemaCompras {
                 System.out.println("erro no mercado " + m.nome());
                 continue;
             }
-            if (total < melhorTotal) {
-                melhorTotal = total;
-                vencedor = m;
-                melhorPrecos = precos;
+            cotacoesValidas.add(new Cotacao(m, precos, total));
+        }
+        if (cotacoesValidas.isEmpty()) {
+            throw new SemCotacaoValidaException("nenhum mercado tem cotação válida");
+        }
+        cotacoesValidas.sort(Comparator.comparingDouble(Cotacao::total));
+        // compra com fail-over (RN-08): do mais barato ao mais caro, para no primeiro sucesso
+        Map<String, Integer> loteImutavel = Map.copyOf(lote);
+        Mercado vencedor = null;
+        Map<String, BigDecimal> melhorPrecos = null;
+        String protocolo = null;
+        for (Cotacao cotacao : cotacoesValidas) {
+            Map<String, BigDecimal> precosDoLote = precosSomenteDoLote(cotacao.precos(), lote);
+            Optional<String> protocoloRecebido = tentarComprar(cotacao.mercado(), loteImutavel, precosDoLote);
+            if (protocoloRecebido.isPresent()) {
+                vencedor = cotacao.mercado();
+                melhorPrecos = precosDoLote;
+                protocolo = protocoloRecebido.get();
+                break;
             }
         }
-        // compra
-        String protocolo = null;
-        try {
-            protocolo = vencedor.comprar(lote, melhorPrecos);
-        } catch (Exception e) {
-            if (mercados.size() == 3 && "B".equals(vencedor.nome())) {
-                vencedor = mercados.get(1);
-                try {
-                    protocolo = vencedor.comprar(lote, melhorPrecos);
-                } catch (Exception ignored) {
-                }
-            }
-            e.printStackTrace();
+        if (vencedor == null) {
+            throw new CompraNaoRealizadaException("nenhum mercado aceitou a compra");
         }
         ResultadoRodada r = new ResultadoRodada();
         r.mercadoVencedor = vencedor.nome();
@@ -246,5 +248,32 @@ public class SistemaCompras {
         List<String> compradores = new ArrayList<>(listas.keySet());
         Collections.sort(compradores);
         return compradores;
+    }
+
+    private record Cotacao(Mercado mercado, Map<String, BigDecimal> precos, double total) {
+    }
+
+    private Optional<String> tentarComprar(Mercado mercado, Map<String, Integer> lote,
+            Map<String, BigDecimal> precos) {
+        try {
+            String protocolo = mercado.comprar(lote, precos);
+            if (protocolo == null || protocolo.isBlank()) {
+                return Optional.empty();
+            }
+            return Optional.of(protocolo);
+        } catch (MercadoIndisponivelException | RuntimeException e) {
+            return Optional.empty();
+        }
+    }
+
+    private Map<String, BigDecimal> precosSomenteDoLote(Map<String, BigDecimal> precos, Map<String, Integer> lote) {
+        Map<String, BigDecimal> somenteDoLote = new HashMap<>();
+        for (String sku : lote.keySet()) {
+            BigDecimal preco = precos.get(sku);
+            if (preco != null) {
+                somenteDoLote.put(sku, preco);
+            }
+        }
+        return Map.copyOf(somenteDoLote);
     }
 }
