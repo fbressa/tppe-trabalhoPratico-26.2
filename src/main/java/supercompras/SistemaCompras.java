@@ -3,18 +3,12 @@ package supercompras;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.*;
-import java.util.regex.Pattern;
 
 /**
  * Compras coletivas de supermercado.
  * (código legado: funciona "na maioria dos casos")
  */
 public class SistemaCompras {
-    private static final Pattern FORMATO_SKU = Pattern.compile("[A-Z]{3}-[0-9]{4}");
-    private static final int MAXIMO_ITENS_LISTA = 20;
-    private static final int QUANTIDADE_MINIMA = 1;
-    private static final int QUANTIDADE_MAXIMA = 999;
-
     public List<Mercado> mercados;
     public PedidoRepositorio repo;
     public Map<String, Map<String, Integer>> listas = new LinkedHashMap<>();
@@ -28,23 +22,9 @@ public class SistemaCompras {
     // recebe a lista de um comprador
     public void receberLista(String compradorId, Map<String, Integer> itens) {
         CompradorId id = new CompradorId(compradorId);
-        if (itens == null || itens.isEmpty() || itens.size() > MAXIMO_ITENS_LISTA) {
-            throw new EntradaInvalidaException("lista de compras inválida");
-        }
-        for (Map.Entry<String, Integer> item : itens.entrySet()) {
-            String sku = item.getKey();
-            if (sku == null || !FORMATO_SKU.matcher(sku).matches()) {
-                throw new EntradaInvalidaException("SKU inválido");
-            }
-            Integer quantidade = item.getValue();
-            if (quantidade == null
-                    || quantidade < QUANTIDADE_MINIMA
-                    || quantidade > QUANTIDADE_MAXIMA) {
-                throw new EntradaInvalidaException("quantidade inválida");
-            }
-        }
-        System.out.println("Recebendo lista de " + id.valor() + " com itens " + itens);
-        listas.put(id.valor(), itens);
+        ListaCompras lista = new ListaCompras(itens);
+        System.out.println("Recebendo lista de " + id.valor() + " com itens " + lista.comoMapa());
+        listas.put(id.valor(), lista.comoMapa());
     }
 
     // fecha a rodada: cota, compra e divide
