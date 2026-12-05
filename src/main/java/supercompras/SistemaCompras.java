@@ -10,8 +10,6 @@ import java.util.regex.Pattern;
  * (código legado: funciona "na maioria dos casos")
  */
 public class SistemaCompras {
-    /** RN-01: formato do identificador de comprador (casa o texto inteiro, só ASCII). */
-    private static final String FORMATO_ID_COMPRADOR = "[a-z0-9][a-z0-9_.-]{2,29}";
     private static final Pattern FORMATO_SKU = Pattern.compile("[A-Z]{3}-[0-9]{4}");
     private static final int MAXIMO_ITENS_LISTA = 20;
     private static final int QUANTIDADE_MINIMA = 1;
@@ -29,9 +27,7 @@ public class SistemaCompras {
 
     // recebe a lista de um comprador
     public void receberLista(String compradorId, Map<String, Integer> itens) {
-        if (compradorId == null || !compradorId.matches(FORMATO_ID_COMPRADOR)) {
-            throw new EntradaInvalidaException("identificador de comprador inválido");
-        }
+        CompradorId id = new CompradorId(compradorId);
         if (itens == null || itens.isEmpty() || itens.size() > MAXIMO_ITENS_LISTA) {
             throw new EntradaInvalidaException("lista de compras inválida");
         }
@@ -47,8 +43,8 @@ public class SistemaCompras {
                 throw new EntradaInvalidaException("quantidade inválida");
             }
         }
-        System.out.println("Recebendo lista de " + compradorId + " com itens " + itens);
-        listas.put(compradorId, itens);
+        System.out.println("Recebendo lista de " + id.valor() + " com itens " + itens);
+        listas.put(id.valor(), itens);
     }
 
     // fecha a rodada: cota, compra e divide
