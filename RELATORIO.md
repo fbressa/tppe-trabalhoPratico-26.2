@@ -28,8 +28,8 @@ _Em até 10 linhas: antes (o legado) e depois (suas classes e responsabilidades)
 | RN-04 | | | | |
 | RN-05 | | | | |
 | RN-06 | | | | |
-| RN-07 | `DivisorMaiorRestoTest`: `reparteMilCentavosEntrePesosUmDoisQuatro`, `empateDosRestosVaiParaOrdemAlfabetica`, `reparteQuandoSomaDosPesosEhZero`, `valorPorSkuEhRepartidoProporcionalmenteAQuantidadePedida` | 430a906, f188029, a759ea7
-0554c7e | af6eeca, f2fd1eb, 3441d72 | 7b273f7 |
+| RN-07 | `DivisorMaiorRestoTest`: `reparteMilCentavosEntrePesosUmDoisQuatro`, `empateDosRestosVaiParaOrdemAlfabetica`, `reparteQuandoSomaDosPesosEhZero`, `valorPorSkuEhRepartidoProporcionalmenteAQuantidadePedida`, `freteEhRepartidoProporcionalmenteAoSubtotal` | 430a906, f188029, a759ea7
+0554c7e, 8907875 | af6eeca, f2fd1eb, 3441d72, 27e6092 | 7b273f7, cdd53ee |
 | RN-08 | | | | |
 | RN-09 | | | | |
 | RN-10 | | | | |
