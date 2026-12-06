@@ -27,6 +27,31 @@ public class Rn02ListaDeComprasTest {
     }
 
     @Test
+    public void rejeitaSegundaListaDoMesmoCompradorNaRodada() {
+        sistema.receberLista("ana", Map.of("LEI-0001", 1));
+
+        assertThrows(EntradaInvalidaException.class,
+                () -> sistema.receberLista("ana", Map.of("LEI-0001", 5)));
+    }
+
+    @Test
+    public void listaRejeitadaNaoOcupaOComprador() {
+        assertThrows(EntradaInvalidaException.class,
+                () -> sistema.receberLista("ana", Map.of("LEI-0001", 0)));
+
+        assertAceitaDepoisDaRejeicao();
+    }
+
+    /** Depois de uma rejeição, "ana" continua livre: uma lista válida é aceita e vira pedido. */
+    private void assertAceitaDepoisDaRejeicao() {
+        sistema.receberLista("ana", Map.of("LEI-0001", 2));
+        ResultadoRodada resultado = sistema.fecharRodada();
+
+        assertEquals(1, resultado.getPedidos().size());
+        assertEquals(Map.of("LEI-0001", 2), resultado.getPedidos().get(0).getItens());
+    }
+
+    @Test
     public void rejeitaListaNula() {
         assertThrows(EntradaInvalidaException.class,
                 () -> sistema.receberLista("ana", null));
