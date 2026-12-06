@@ -3,12 +3,16 @@ package supercompras;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.*;
+import java.util.logging.Logger;
 
 /**
  * Compras coletivas de supermercado.
  * (código legado: funciona "na maioria dos casos")
  */
 public class SistemaCompras {
+    private static final Logger LOGGER = Logger.getLogger(SistemaCompras.class.getName());
+    private static final BigDecimal PRECO_MINIMO = new BigDecimal("0.01");
+
     public List<Mercado> mercados;
     public PedidoRepositorio repo;
     public Map<String, Map<String, Integer>> listas = new LinkedHashMap<>();
@@ -45,24 +49,12 @@ public class SistemaCompras {
         // pede cotacao pra todo mundo
         List<Cotacao> cotacoesValidas = new ArrayList<>();
         for (Mercado m : mercados) {
-            BigDecimal total = BigDecimal.ZERO;
-            Map<String, BigDecimal> precos = null;
-            BigDecimal frete;
-            try {
-                precos = m.cotarPrecosUnitarios(lote);
-                for (String sku : lote.keySet()) {
-                    BigDecimal p = precos.get(sku);
-                    if (p != null) {
-                        total = total.add(arredondar(p.multiply(BigDecimal.valueOf(lote.get(sku)))));
-                    }
-                }
-                frete = arredondar(m.frete(lote));
-                total = total.add(frete);
-            } catch (Throwable t) {
-                System.out.println("erro no mercado " + m.nome());
-                continue;
+            Optional<Cotacao> cotacao = cotar(m, lote);
+            if (cotacao.isPresent()) {
+                cotacoesValidas.add(cotacao.get());
+            } else {
+                LOGGER.warning("mercado desqualificado: cotação inválida");
             }
-            cotacoesValidas.add(new Cotacao(m, precos, frete, total));
         }
         if (cotacoesValidas.isEmpty()) {
             throw new SemCotacaoValidaException("nenhum mercado tem cotação válida");
@@ -224,6 +216,37 @@ public class SistemaCompras {
     }
 
     private record Cotacao(Mercado mercado, Map<String, BigDecimal> precos, BigDecimal frete, BigDecimal total) {
+    }
+
+    private Optional<Cotacao> cotar(Mercado mercado, Map<String, Integer> lote) {
+        try {
+            String nome = mercado.nome();
+            if (nome == null || nome.isBlank()) {
+                return Optional.empty();
+            }
+            Map<String, BigDecimal> recebidos = mercado.cotarPrecosUnitarios(lote);
+            if (recebidos == null) {
+                return Optional.empty();
+            }
+            Map<String, BigDecimal> precos = new HashMap<>();
+            BigDecimal total = BigDecimal.ZERO;
+            for (Map.Entry<String, Integer> item : lote.entrySet()) {
+                BigDecimal preco = recebidos.get(item.getKey());
+                if (preco == null || preco.compareTo(PRECO_MINIMO) < 0) {
+                    return Optional.empty();
+                }
+                precos.put(item.getKey(), preco);
+                total = total.add(arredondar(preco.multiply(BigDecimal.valueOf(item.getValue()))));
+            }
+            BigDecimal frete = mercado.frete(lote);
+            if (frete == null || frete.signum() < 0) {
+                return Optional.empty();
+            }
+            frete = arredondar(frete);
+            return Optional.of(new Cotacao(mercado, Map.copyOf(precos), frete, total.add(frete)));
+        } catch (MercadoIndisponivelException | RuntimeException e) {
+            return Optional.empty();
+        }
     }
 
     private static BigDecimal arredondar(BigDecimal valor) {
