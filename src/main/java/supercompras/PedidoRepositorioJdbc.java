@@ -54,6 +54,10 @@ public class PedidoRepositorioJdbc implements PedidoRepositorio {
 
     public List<Pedido> buscarPorComprador(String compradorId) {
         List<Pedido> r = new ArrayList<>();
+        // RN-11: id fora do formato RN-01 devolve lista vazia, sem nem consultar o banco
+        if (!CompradorId.ehValido(compradorId)) {
+            return r;
+        }
         try {
             // RN-11: consulta parametrizada; o id entra como dado (no ?), nunca como parte do SQL
             PreparedStatement s = c.prepareStatement("SELECT * FROM pedido WHERE comprador_id = ?");
