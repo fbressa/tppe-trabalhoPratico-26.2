@@ -2,11 +2,20 @@ package supercompras;
 
 import static org.junit.Assert.*;
 
+import java.io.ByteArrayOutputStream;
+import java.io.PrintStream;
 import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.logging.Handler;
+import java.util.logging.Level;
+import java.util.logging.LogRecord;
+import java.util.logging.Logger;
+import java.util.logging.SimpleFormatter;
 import org.junit.Test;
 
 /** RN-11: segurança (SQL parametrizado, dados literais) e logs. */
@@ -123,5 +132,118 @@ public class Rn11SegurancaTest {
         // Verificação: nada voltou e o pedido da bia continua no banco.
         assertTrue(encontrados.isEmpty());
         assertEquals(1, repo.buscarPorComprador("bia").size());
+    }
+
+    // ---------------------------------------------------------------------
+    // Logs. A suíte do professor observa os logs anexando um handler ao
+    // logger raiz (README, RN-02); fazemos o mesmo aqui.
+    // ---------------------------------------------------------------------
+
+    // Handler que só guarda as mensagens (já formatadas) e o nível de cada registro.
+    private static class CapturaDeLog extends Handler {
+        final List<LogRecord> registros = new ArrayList<>();
+        private final SimpleFormatter formatador = new SimpleFormatter();
+
+        @Override
+        public void publish(LogRecord registro) {
+            registros.add(registro);
+        }
+
+        // Mensagem final do registro, com os parâmetros já substituídos.
+        String mensagem(LogRecord registro) {
+            return formatador.formatMessage(registro);
+        }
+
+        @Override
+        public void flush() {
+        }
+
+        @Override
+        public void close() {
+        }
+    }
+
+    // RN-11: "nunca permita quebra de linha dentro de uma mensagem de log (log
+    // injection). Valores vindos de sistemas externos (por exemplo, o nome de
+    // um mercado) também não são confiáveis".
+    // RN-04: o mercado desqualificado "é registrado em log, em uma linha".
+    @Test
+    public void mercadoComQuebraDeLinhaNoNomeGeraLogEmUmaLinhaSo() {
+        // Montagem: um mercado hostil, cujo nome tenta forjar uma segunda linha
+        // de log, falha ao cotar; um mercado normal vence a rodada.
+        MercadoFalso hostil = new MercadoFalso("MercadoMau\nINFO: pagamento aprovado")
+                .comPreco("LEI-0001", "1.00")
+                .falhandoAoCotar(new MercadoIndisponivelException("fora do ar"));
+        MercadoFalso normal = new MercadoFalso("MercadoBom").comPreco("LEI-0001", "1.00");
+        List<Mercado> mercados = new ArrayList<>();
+        mercados.add(hostil);
+        mercados.add(normal);
+        SistemaCompras sistema = new SistemaCompras(mercados, new RepositorioEmMemoria());
+        sistema.receberLista("ana", umLeite());
+
+        // O handler é anexado ao logger raiz e removido no finally, para não
+        // vazar para os outros testes.
+        CapturaDeLog captura = new CapturaDeLog();
+        Logger raiz = Logger.getLogger("");
+        raiz.addHandler(captura);
+        try {
+            // Ação.
+            sistema.fecharRodada();
+        } finally {
+            raiz.removeHandler(captura);
+        }
+
+        // Verificação 1: a desqualificação do mercado hostil foi registrada
+        // (WARNING ou acima, que passa na configuração padrão do JDK).
+        boolean registrouOMercadoHostil = false;
+        for (LogRecord r : captura.registros) {
+            if (r.getLevel().intValue() >= Level.WARNING.intValue()
+                    && captura.mensagem(r).contains("MercadoMau")) {
+                registrouOMercadoHostil = true;
+            }
+        }
+        assertTrue("nenhum log WARNING sobre o mercado desqualificado", registrouOMercadoHostil);
+
+        // Verificação 2: nenhuma mensagem tem quebra de linha (a linha falsa
+        // "INFO: pagamento aprovado" não pode virar um registro à parte).
+        for (LogRecord r : captura.registros) {
+            String m = captura.mensagem(r);
+            assertFalse("log com quebra de linha: " + m, m.contains("\n") || m.contains("\r"));
+        }
+    }
+
+    // RN-11: "Logs: nunca registre a entrada bruta do usuário".
+    @Test
+    public void receberListaNaoRegistraAEntradaBrutaDoUsuario() {
+        // Montagem: sistema comum; capturamos os logs e também o System.out,
+        // que hoje é usado como "log".
+        SistemaCompras sistema = new SistemaCompras(new ArrayList<>(), new RepositorioEmMemoria());
+        CapturaDeLog captura = new CapturaDeLog();
+        Logger raiz = Logger.getLogger("");
+        PrintStream saidaOriginal = System.out;
+        ByteArrayOutputStream saidaCapturada = new ByteArrayOutputStream();
+        raiz.addHandler(captura);
+        System.setOut(new PrintStream(saidaCapturada, true));
+        try {
+            // Ação: o usuário envia a lista dele.
+            sistema.receberLista("ana", umLeite());
+        } finally {
+            System.setOut(saidaOriginal);
+            raiz.removeHandler(captura);
+        }
+
+        // Verificação: a lista enviada (entrada bruta) não aparece em nenhum log
+        // nem na saída do programa.
+        for (LogRecord r : captura.registros) {
+            assertFalse("log com a entrada bruta: " + captura.mensagem(r), captura.mensagem(r).contains("LEI-0001"));
+        }
+        assertFalse("saída com a entrada bruta: " + saidaCapturada, saidaCapturada.toString().contains("LEI-0001"));
+    }
+
+    // Uma lista de compras válida: 1 unidade de LEI-0001.
+    private Map<String, Integer> umLeite() {
+        Map<String, Integer> itens = new HashMap<>();
+        itens.put("LEI-0001", 1);
+        return itens;
     }
 }
