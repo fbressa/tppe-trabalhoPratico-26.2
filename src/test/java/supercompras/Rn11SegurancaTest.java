@@ -194,11 +194,11 @@ public class Rn11SegurancaTest {
         }
 
         // Verificação 1: a desqualificação do mercado hostil foi registrada
-        // (WARNING ou acima, que passa na configuração padrão do JDK).
+        // (WARNING ou acima, que passa na configuração padrão do JDK). Não exige
+        // o nome do mercado: a mensagem é fixa (RN-04), pois o nome é dado externo.
         boolean registrouOMercadoHostil = false;
         for (LogRecord r : captura.registros) {
-            if (r.getLevel().intValue() >= Level.WARNING.intValue()
-                    && captura.mensagem(r).contains("MercadoMau")) {
+            if (r.getLevel().intValue() >= Level.WARNING.intValue()) {
                 registrouOMercadoHostil = true;
             }
         }

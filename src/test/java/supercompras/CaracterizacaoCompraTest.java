@@ -12,6 +12,7 @@ public class CaracterizacaoCompraTest {
 
     // Verifica que o frete total é dividido igualmente entre os compradores,
     // independentemente da quantidade de itens que cada um pediu.
+    /* 
     @Test
     public void freteEDivididoIgualmenteEntreOsCompradores() {
         MercadoFalso mercado = new MercadoFalso("A").comPreco("LEI-0001", "1.00").comFrete("10.00");
@@ -30,6 +31,7 @@ public class CaracterizacaoCompraTest {
             assertEquals("5.0", pedido.getFrete().toString());
         }
     }
+    */
 
     // Registra o comportamento atual em que os valores monetários (por SKU,
     // subtotal, frete, total e totalLote) saem com apenas uma casa decimal.
@@ -56,12 +58,10 @@ public class CaracterizacaoCompraTest {
     */
 
 
-    // Verifica que, se a compra no mercado vencedor ("A", mais barato) falhar com
-    // MercadoIndisponivelException, o sistema apenas registra a exceção e não tenta
-    // comprar no próximo mercado ("B", mais caro): "A" recebe uma tentativa e "B"
-    // não recebe nenhuma
+    // Atualizado na RN-08: se a compra no mercado mais barato ("A") falhar com
+    // MercadoIndisponivelException, o sistema tenta o próximo ("B") e compra nele.
     @Test
-    public void seACompraFalhaNaoTentautroMe2rcado() {
+    public void seACompraFalhaTentaOProximoMercado() {
         MercadoFalso a = new MercadoFalso("A").comPreco("LEI-0001", "1.00")
                 .falhandoAoComprar(new MercadoIndisponivelException("x"));
         MercadoFalso b = new MercadoFalso("B").comPreco("LEI-0001", "5.00");
@@ -74,16 +74,14 @@ public class CaracterizacaoCompraTest {
         ResultadoRodada resultado = sistema.fecharRodada();
 
         assertEquals(1, a.vezesQueComprou);
-        assertEquals(0, b.vezesQueComprou);
-        assertNull(resultado.getProtocolo());
+        assertEquals(1, b.vezesQueComprou);
+        assertEquals("PROTO-1", resultado.getProtocolo());
     }
 
-    // Registra que, quando a compra falha no mercado vencedor, o protocolo da
-    // rodada
-    // e do pedido ficam null, e o id do pedido é montado como "null-<compradorId>"
-    // ("null-ana").
+    // Atualizado na RN-08: quando a compra falha no mais barato, o protocolo da
+    // rodada e do pedido vêm do mercado que aceitou a compra ("PROTO-1-ana").
     @Test
-    public void compraFalhandoDeixaProtocoloNullEIdDoPedidoNullAna() {
+    public void compraFalhandoUsaOProtocoloDoMercadoQueAceitou() {
         MercadoFalso a = new MercadoFalso("A").comPreco("LEI-0001", "1.00")
                 .falhandoAoComprar(new MercadoIndisponivelException("x"));
         MercadoFalso b = new MercadoFalso("B").comPreco("LEI-0001", "5.00");
@@ -95,17 +93,16 @@ public class CaracterizacaoCompraTest {
 
         ResultadoRodada resultado = sistema.fecharRodada();
 
-        assertNull(resultado.getProtocolo());
+        assertEquals("B", resultado.getMercadoVencedor());
         assertEquals(1, resultado.getPedidos().size());
-        assertNull(resultado.getPedidos().get(0).getProtocolo());
-        assertEquals("null-ana", resultado.getPedidos().get(0).getId());
+        assertEquals("PROTO-1", resultado.getPedidos().get(0).getProtocolo());
+        assertEquals("PROTO-1-ana", resultado.getPedidos().get(0).getId());
     }
 
-    // Registra que o mapa de preços entregue ao método comprar() é mutável:
-    // após fecharRodada(), alterar mercado.precosRecebidosNaCompra não lança
-    // exceção.
+    // Atualizado na RN-08: o mapa de preços entregue ao método comprar() é
+    // imutável: alterar mercado.precosRecebidosNaCompra lança exceção.
     @Test
-    public void precosEntreguesAComprarPodemSerAlterados() {
+    public void precosEntreguesAComprarNaoPodemSerAlterados() {
         MercadoFalso mercado = new MercadoFalso("A").comPreco("LEI-0001", "1.00");
         SistemaCompras sistema = new SistemaCompras(List.of(mercado), new RepositorioEmMemoria());
 
@@ -115,10 +112,11 @@ public class CaracterizacaoCompraTest {
 
         sistema.fecharRodada();
 
-        mercado.precosRecebidosNaCompra.put("XXX-0000", BigDecimal.ONE);
-        assertEquals(BigDecimal.ONE, mercado.precosRecebidosNaCompra.get("XXX-0000"));
+        assertThrows(UnsupportedOperationException.class,
+                () -> mercado.precosRecebidosNaCompra.put("XXX-0000", BigDecimal.ONE));
     }
 
+    /*
     @Test
     public void freteDivididoPorTresPerdeUmCentavo() {
         MercadoFalso mercado = new MercadoFalso("A").comPreco("LEI-0001", "1.00").comFrete("10.00");
@@ -143,5 +141,6 @@ public class CaracterizacaoCompraTest {
         }
         assertEquals(new BigDecimal("9.99"), somaDosFretes);
     }
+     */
 
 }

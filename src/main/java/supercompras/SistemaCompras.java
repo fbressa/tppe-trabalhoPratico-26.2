@@ -10,12 +10,12 @@ import java.util.logging.Logger;
  * (código legado: funciona "na maioria dos casos")
  */
 public class SistemaCompras {
-    // RN-11: logs via java.util.logging (System.out não é logging)
-    private static final Logger LOG = Logger.getLogger(SistemaCompras.class.getName());
+    private static final Logger LOGGER = Logger.getLogger(SistemaCompras.class.getName());
+    private static final BigDecimal PRECO_MINIMO = new BigDecimal("0.01");
 
     public List<Mercado> mercados;
     public PedidoRepositorio repo;
-    public Map<String, Map<String, Integer>> listas = new LinkedHashMap<>();
+    public Map<String, Map<String, Integer>> listas = new TreeMap<>(); // teste 1 rn10: new LinkedHashMap<> trocado por new TreeMap<>() , o LinkedHashMap guardava as listas na ordem de chegada agora guarda ordenado pela chave,
     static int contador = 0;
 
     public SistemaCompras(List<Mercado> mercados, PedidoRepositorio repo) {
@@ -27,11 +27,15 @@ public class SistemaCompras {
     public void receberLista(String compradorId, Map<String, Integer> itens) {
         CompradorId id = new CompradorId(compradorId);
         ListaCompras lista = new ListaCompras(itens);
+        // RN-11: a lista recebida (entrada bruta do usuário) não é registrada em log nem impressa
         listas.put(id.valor(), lista.comoMapa());
     }
 
     // fecha a rodada: cota, compra e divide
     public ResultadoRodada fecharRodada() {
+        if (listas.isEmpty()){
+            throw new IllegalStateException("não há listas pendentes"); // teste 2 rn10:  checa se há listas pendentes para fechar
+        }
         contador++;
         // junta todas as listas
         Map<String, Integer> lote = new TreeMap<>();
@@ -46,79 +50,142 @@ public class SistemaCompras {
             }
         }
         // pede cotacao pra todo mundo
-        Mercado vencedor = null;
-        double melhorTotal = 999999999;
-        Map<String, BigDecimal> melhorPrecos = null;
+        Map<String, Integer> loteImutavel = Map.copyOf(lote);
+        List<Cotacao> cotacoesValidas = new ArrayList<>();
         for (Mercado m : mercados) {
-            double total = 0;
-            Map<String, BigDecimal> precos = null;
-            try {
-                precos = m.cotarPrecosUnitarios(lote);
-                for (String sku : lote.keySet()) {
-                    BigDecimal p = precos.get(sku);
-                    if (p == null) {
-                        total += 0;
-                    } else {
-                        total += p.doubleValue() * lote.get(sku);
-                    }
-                }
-                // frete a gente soma depois
-            } catch (Throwable t) {
-                // RN-11: o nome vem de um sistema externo; é sanitizado para não quebrar a linha do log
-                LOG.warning("mercado desqualificado na cotação: " + paraLog(m.nome()));
-                continue;
-            }
-            if (total < melhorTotal) {
-                melhorTotal = total;
-                vencedor = m;
-                melhorPrecos = precos;
+            Optional<Cotacao> cotacao = cotar(m, loteImutavel);
+            if (cotacao.isPresent()) {
+                cotacoesValidas.add(cotacao.get());
+            } else {
+                // RN-04/RN-11: mensagem fixa; o nome do mercado é dado externo e não vai para o log
+                LOGGER.warning("mercado desqualificado: cotação inválida");
             }
         }
-        // compra
+        if (cotacoesValidas.isEmpty()) {
+            throw new SemCotacaoValidaException("nenhum mercado tem cotação válida");
+        }
+        cotacoesValidas.sort(Comparator.comparing(Cotacao::total).thenComparing(Cotacao::nome));
+        // compra com fail-over (RN-08): do mais barato ao mais caro, para no primeiro sucesso
+        Mercado vencedor = null;
+        Map<String, BigDecimal> melhorPrecos = null;
+        BigDecimal freteLote = null;
         String protocolo = null;
-        try {
-            protocolo = vencedor.comprar(lote, melhorPrecos);
-        } catch (Exception e) {
-            e.printStackTrace();
+        for (Cotacao cotacao : cotacoesValidas) {
+            Map<String, BigDecimal> precosDoLote = precosSomenteDoLote(cotacao.precos(), lote);
+            Optional<String> protocoloRecebido = tentarComprar(cotacao.mercado(), loteImutavel, precosDoLote);
+            if (protocoloRecebido.isPresent()) {
+                vencedor = cotacao.mercado();
+                melhorPrecos = precosDoLote;
+                freteLote = cotacao.frete();
+                protocolo = protocoloRecebido.get();
+                break;
+            }
+        }
+        if (vencedor == null) {
+            throw new CompraNaoRealizadaException("nenhum mercado aceitou a compra");
         }
         ResultadoRodada r = new ResultadoRodada();
         r.mercadoVencedor = vencedor.nome();
         r.protocolo = protocolo;
-        BigDecimal freteLote = null;
-        try {
-            freteLote = vencedor.frete(lote);
-        } catch (Exception e) {
-        }
         Map<String, Map<String, BigDecimal>> valoresPorSku = repartirTodosOsSkus(lote, melhorPrecos);
-        double totalLote = 0;
-        // divide entre os compradores
-        for (String c : listas.keySet()) {
-            Map<String, Integer> l = listas.get(c);
-            Pedido p = new Pedido();
-            p.setId(protocolo + "-" + c);
-            p.setCompradorId(c);
-            p.setMercado(vencedor.nome());
-            p.setProtocolo(protocolo);
-            p.setItens(l);
-            double sub = 0;
-            Map<String, BigDecimal> valores = new HashMap<>();
-            for (String sku : l.keySet()) {
-                BigDecimal valorSku = valoresPorSku.get(sku).get(c);
-                valores.put(sku, valorSku);
-                sub += valorSku.doubleValue();
-            }
-            p.setValoresPorSku(valores);
-            p.setSubtotal(BigDecimal.valueOf(sub));
-            double f = freteLote.doubleValue() / listas.size();
-            p.setFrete(BigDecimal.valueOf(Math.round(f * 100) / 100.0));
-            p.setTotal(BigDecimal.valueOf(Math.round((sub + f) * 100) / 100.0));
-            totalLote += sub + f;
-            r.pedidos.add(p);
-            repo.salvar(p);
+        Map<String, Map<String, BigDecimal>> valoresDoPedidoPorComprador = new HashMap<>();
+        Map<String, BigDecimal> subtotaisPorComprador = new HashMap<>();
+        for (Map.Entry<String, Map<String, Integer>> entry : listas.entrySet()) {
+            String compradorId = entry.getKey();
+            Map<String, BigDecimal> valores = calcularValoresDoComprador(entry.getValue(), compradorId, valoresPorSku);
+            valoresDoPedidoPorComprador.put(compradorId, valores);
+            subtotaisPorComprador.put(compradorId, somarValores(valores));
         }
-        r.totalLote = BigDecimal.valueOf(Math.round(totalLote * 100) / 100.0);
+
+        Map<String, BigDecimal> fretesPorComprador = repartirFretePorSubtotal(freteLote, subtotaisPorComprador);
+        BigDecimal totalLote = BigDecimal.ZERO;
+        // divide entre os compradores
+        for (String c : compradoresEmOrdem()) {
+            Pedido p = montarPedido(
+                    c,
+                    protocolo,
+                    vencedor.nome(),
+                    listas.get(c),
+                    valoresDoPedidoPorComprador.get(c),
+                    subtotaisPorComprador.get(c),
+                    fretesPorComprador.get(c));
+            totalLote = totalLote.add(p.getTotal());
+            r.pedidos.add(p);
+            // hoje montar e salvar estão misturados no mesmo laço. separando os dois, você consegue consumir as listas entre a montagem e o salvamento 
+        }
+        r.totalLote = totalLote.setScale(2, RoundingMode.HALF_EVEN);
         listas.clear();
+
+        // RN-10: salva um a um; a falha de um pedido não impede os demais
+        PersistenciaException excecao = null;
+        for (Pedido p : r.pedidos) {
+            try {
+                repo.salvar(p);
+            } catch (RuntimeException e) {
+                if (excecao == null) {
+                    // RN-10: protocolo e mercado na mensagem, para permitir reconciliar a compra
+                    excecao = new PersistenciaException(
+                            "falha ao salvar pedidos da compra " + protocolo + " no mercado " + vencedor.nome(), e);
+                } else {
+                    excecao.addSuppressed(e);
+                }
+            }
+        }
+        if (excecao != null) {
+            throw excecao;
+        }
         return r;
+    }
+
+    private Pedido montarPedido(
+            String compradorId,
+            String protocolo,
+            String nomeMercado,
+            Map<String, Integer> itens,
+            Map<String, BigDecimal> valoresPorSku,
+            BigDecimal subtotal,
+            BigDecimal frete) {
+        Pedido p = new Pedido();
+        p.setId(protocolo + "-" + compradorId);
+        p.setCompradorId(compradorId);
+        p.setMercado(nomeMercado);
+        p.setProtocolo(protocolo);
+        p.setItens(itens);
+        p.setValoresPorSku(valoresPorSku);
+        p.setSubtotal(subtotal);
+        p.setFrete(frete);
+        p.setTotal(subtotal.add(frete).setScale(2, RoundingMode.HALF_EVEN));
+        return p;
+    }
+
+    private Map<String, BigDecimal> calcularValoresDoComprador(
+            Map<String, Integer> itensComprador,
+            String compradorId,
+            Map<String, Map<String, BigDecimal>> valoresPorSku) {
+        Map<String, BigDecimal> valores = new HashMap<>();
+        for (String sku : itensComprador.keySet()) {
+            valores.put(sku, valoresPorSku.get(sku).get(compradorId));
+        }
+        return valores;
+    }
+
+    private BigDecimal somarValores(Map<String, BigDecimal> valores) {
+        BigDecimal soma = BigDecimal.ZERO;
+        for (BigDecimal valor : valores.values()) {
+            soma = soma.add(valor);
+        }
+        return soma.setScale(2, RoundingMode.HALF_EVEN);
+    }
+
+    private Map<String, BigDecimal> repartirFretePorSubtotal(
+            BigDecimal freteLote,
+            Map<String, BigDecimal> subtotaisPorComprador) {
+        long freteEmCentavos = paraCentavos(freteLote);
+        Map<String, Long> pesosPorSubtotal = new HashMap<>();
+        for (Map.Entry<String, BigDecimal> entry : subtotaisPorComprador.entrySet()) {
+            pesosPorSubtotal.put(entry.getKey(), paraCentavos(entry.getValue()));
+        }
+        return repartirEmReais(freteEmCentavos, pesosPorSubtotal);
     }
 
     private Map<String, Map<String, BigDecimal>> repartirTodosOsSkus(
@@ -136,10 +203,13 @@ public class SistemaCompras {
             String sku,
             int quantidadeLote,
             BigDecimal precoUnitario) {
-        long linhaEmCentavos = calcularLinhaEmCentavos(precoUnitario, quantidadeLote);
+        long linhaEmCentavos = paraCentavos(precoUnitario.multiply(BigDecimal.valueOf(quantidadeLote)));
         Map<String, Long> pesos = extrairPesosPorComprador(sku);
-        Map<String, Long> centavosPorComprador = DivisorMaiorResto.repartir(linhaEmCentavos, pesos);
+        return repartirEmReais(linhaEmCentavos, pesos);
+    }
 
+    private Map<String, BigDecimal> repartirEmReais(long totalEmCentavos, Map<String, Long> pesos) {
+        Map<String, Long> centavosPorComprador = DivisorMaiorResto.repartir(totalEmCentavos, pesos);
         Map<String, BigDecimal> valoresPorComprador = new HashMap<>();
         for (Map.Entry<String, Long> entry : centavosPorComprador.entrySet()) {
             valoresPorComprador.put(entry.getKey(), BigDecimal.valueOf(entry.getValue(), 2));
@@ -147,8 +217,8 @@ public class SistemaCompras {
         return valoresPorComprador;
     }
 
-    private long calcularLinhaEmCentavos(BigDecimal precoUnitario, int quantidade) {
-        return precoUnitario.multiply(BigDecimal.valueOf(quantidade)).setScale(2, RoundingMode.HALF_EVEN).movePointRight(2).longValueExact();
+    private long paraCentavos(BigDecimal valor) {
+        return valor.setScale(2, RoundingMode.HALF_EVEN).movePointRight(2).longValueExact();
     }
 
     private Map<String, Long> extrairPesosPorComprador(String sku) {
@@ -162,9 +232,71 @@ public class SistemaCompras {
         return pesos;
     }
 
-    // RN-11: troca quebras de linha e outros caracteres de controle por espaço,
-    // para um valor não confiável nunca forjar uma linha nova no log (log injection)
-    private static String paraLog(String valorExterno) {
-        return String.valueOf(valorExterno).replaceAll("[\\p{Cntrl}\\u0085\\u2028\\u2029]", " ");
+    private List<String> compradoresEmOrdem() {
+        List<String> compradores = new ArrayList<>(listas.keySet());
+        Collections.sort(compradores);
+        return compradores;
+    }
+
+    private record Cotacao(Mercado mercado, String nome, Map<String, BigDecimal> precos, BigDecimal frete, BigDecimal total) {
+    }
+
+    private Optional<Cotacao> cotar(Mercado mercado, Map<String, Integer> lote) {
+        try {
+            String nome = mercado.nome();
+            if (nome == null || nome.isBlank()) {
+                return Optional.empty();
+            }
+            Map<String, BigDecimal> recebidos = mercado.cotarPrecosUnitarios(lote);
+            if (recebidos == null) {
+                return Optional.empty();
+            }
+            Map<String, BigDecimal> precos = new HashMap<>();
+            BigDecimal total = BigDecimal.ZERO;
+            for (Map.Entry<String, Integer> item : lote.entrySet()) {
+                BigDecimal preco = recebidos.get(item.getKey());
+                if (preco == null || preco.compareTo(PRECO_MINIMO) < 0) {
+                    return Optional.empty();
+                }
+                precos.put(item.getKey(), preco);
+                total = total.add(arredondar(preco.multiply(BigDecimal.valueOf(item.getValue()))));
+            }
+            BigDecimal frete = mercado.frete(lote);
+            if (frete == null || frete.signum() < 0) {
+                return Optional.empty();
+            }
+            frete = arredondar(frete);
+            return Optional.of(new Cotacao(mercado, nome, Map.copyOf(precos), frete, total.add(frete)));
+        } catch (MercadoIndisponivelException | RuntimeException e) {
+            return Optional.empty();
+        }
+    }
+
+    private static BigDecimal arredondar(BigDecimal valor) {
+        return valor.setScale(2, RoundingMode.HALF_EVEN);
+    }
+
+    private Optional<String> tentarComprar(Mercado mercado, Map<String, Integer> lote,
+            Map<String, BigDecimal> precos) {
+        try {
+            String protocolo = mercado.comprar(lote, precos);
+            if (protocolo == null || protocolo.isBlank()) {
+                return Optional.empty();
+            }
+            return Optional.of(protocolo);
+        } catch (MercadoIndisponivelException | RuntimeException e) {
+            return Optional.empty();
+        }
+    }
+
+    private Map<String, BigDecimal> precosSomenteDoLote(Map<String, BigDecimal> precos, Map<String, Integer> lote) {
+        Map<String, BigDecimal> somenteDoLote = new HashMap<>();
+        for (String sku : lote.keySet()) {
+            BigDecimal preco = precos.get(sku);
+            if (preco != null) {
+                somenteDoLote.put(sku, preco);
+            }
+        }
+        return Map.copyOf(somenteDoLote);
     }
 }
