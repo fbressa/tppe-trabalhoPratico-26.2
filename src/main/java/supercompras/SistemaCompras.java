@@ -15,7 +15,7 @@ public class SistemaCompras {
 
     public List<Mercado> mercados;
     public PedidoRepositorio repo;
-    public Map<String, Map<String, Integer>> listas = new LinkedHashMap<>();
+    public Map<String, Map<String, Integer>> listas = new TreeMap<>(); // teste 1 rn10: new LinkedHashMap<> trocado por new TreeMap<>() , o LinkedHashMap guardava as listas na ordem de chegada agora guarda ordenado pela chave,
     static int contador = 0;
 
     public SistemaCompras(List<Mercado> mercados, PedidoRepositorio repo) {
@@ -33,6 +33,9 @@ public class SistemaCompras {
 
     // fecha a rodada: cota, compra e divide
     public ResultadoRodada fecharRodada() {
+        if (listas.isEmpty()){
+            throw new IllegalStateException("não há listas pendentes"); // teste 2 rn10:  checa se há listas pendentes para fechar
+        }
         contador++;
         // junta todas as listas
         Map<String, Integer> lote = new TreeMap<>();
@@ -107,10 +110,29 @@ public class SistemaCompras {
                     fretesPorComprador.get(c));
             totalLote = totalLote.add(p.getTotal());
             r.pedidos.add(p);
-            repo.salvar(p);
+            // hoje montar e salvar estão misturados no mesmo laço. separando os dois, você consegue consumir as listas entre a montagem e o salvamento 
         }
         r.totalLote = totalLote.setScale(2, RoundingMode.HALF_EVEN);
         listas.clear();
+
+        // RN-10: salva um a um; a falha de um pedido não impede os demais
+        PersistenciaException excecao = null;
+        for (Pedido p : r.pedidos) {
+            try {
+                repo.salvar(p);
+            } catch (RuntimeException e) {
+                if (excecao == null) {
+                    // RN-10: protocolo e mercado na mensagem, para permitir reconciliar a compra
+                    excecao = new PersistenciaException(
+                            "falha ao salvar pedidos da compra " + protocolo + " no mercado " + vencedor.nome(), e);
+                } else {
+                    excecao.addSuppressed(e);
+                }
+            }
+        }
+        if (excecao != null) {
+            throw excecao;
+        }
         return r;
     }
 

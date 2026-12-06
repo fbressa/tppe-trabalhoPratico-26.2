@@ -83,27 +83,23 @@ public class CaracterizacaoPersistenciaTest {
     }
 
     @Test
-    public void fecharRodadaSemListasNaoDaErroEDevolvePedidosVazios() {
+    public void fecharRodadaSemListasLancaIllegalState() {
         SistemaCompras sistema = sistemaCom(new RepositorioEmMemoria());
 
-        ResultadoRodada resultado = sistema.fecharRodada();
-
-        assertTrue(resultado.getPedidos().isEmpty());
+        // RN-10: antes devolvia pedidos vazios; agora a rodada sem listas é recusada
+        assertThrows(IllegalStateException.class, () -> sistema.fecharRodada());
     }
 
     @Test
-    public void falhaAoSalvarUmPedidoInterrompeOsSeguintes() {
+    public void falhaAoSalvarUmPedidoNaoInterrompeOsSeguintes() {
         RepositorioEmMemoria repo = new RepositorioEmMemoria().falhandoParaComprador("ana");
         SistemaCompras sistema = sistemaCom(repo);
         sistema.receberLista("ana", listaSimples());
         sistema.receberLista("bia", listaSimples());
 
-        try {
-            sistema.fecharRodada();
-            fail("era esperado que a falha de salvar subisse como RuntimeException");
-        } catch (RuntimeException esperada) {
-        }
+        assertThrows(PersistenciaException.class, () -> sistema.fecharRodada());
 
-        assertEquals(0, repo.salvos.size());
+        // RN-10: antes nada era salvo depois da falha da ana; agora a bia é salva
+        assertEquals(1, repo.salvos.size());
     }
 }
