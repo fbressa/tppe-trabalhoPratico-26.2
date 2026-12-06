@@ -95,6 +95,7 @@ public class CaracterizacaoCotacaoTest {
         assertEquals("B", sistema.fecharRodada().getMercadoVencedor());
     }
 
+    @Ignore("comportamento do legado substituído pela RN-06: no empate vence o menor nome() (ver Rn06DesempateTest.noEmpateVenceOMenorNomeMesmoSendoOUltimoDaLista)")
     @Test
     public void noEmpateVenceOPrimeiroDaLista() {
         MercadoFalso z = new MercadoFalso("Z").comPreco("LEI-0001", "1.00");
