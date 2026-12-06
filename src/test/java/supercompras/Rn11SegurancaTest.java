@@ -5,6 +5,7 @@ import static org.junit.Assert.*;
 import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.Test;
 
@@ -80,6 +81,47 @@ public class Rn11SegurancaTest {
         repo.salvar(pedidoDe("ana", "x', 'P', 1, 0, 1); DELETE FROM pedido; --"));
 
         // Verificação: o pedido da bia continua no banco.
+        assertEquals(1, repo.buscarPorComprador("bia").size());
+    }
+
+    // Busca aceitando as duas respostas que a RN-11 permite para id fora do
+    // formato: lista vazia OU EntradaInvalidaException (tratada como "nada voltou").
+    private List<Pedido> buscaAceitandoAsDuasRespostas(PedidoRepositorioJdbc repo, String id) {
+        try {
+            return repo.buscarPorComprador(id);
+        } catch (EntradaInvalidaException rejeitada) {
+            return new ArrayList<>();
+        }
+    }
+
+    // RN-11: "buscarPorComprador(id) com id fora do formato RN-01 devolve lista
+    // vazia ou lança EntradaInvalidaException".
+    @Test
+    public void buscaComIdForaDoFormatoNaoDevolvePedidos() throws Exception {
+        // Montagem: um pedido com id fora do formato (maiúscula e espaço) é
+        // gravado direto no repositório, que não valida o id ao salvar.
+        PedidoRepositorioJdbc repo = repositorioNoBanco("rn11_id_invalido");
+        repo.salvar(pedidoDe("Ana Maria", "A"));
+
+        // Ação: busca exatamente por esse id inválido.
+        List<Pedido> encontrados = buscaAceitandoAsDuasRespostas(repo, "Ana Maria");
+
+        // Verificação: id fora do formato não devolve nada, mesmo existindo no banco.
+        assertTrue("id fora do formato devolveu " + encontrados.size() + " pedido(s)", encontrados.isEmpty());
+    }
+
+    // Ataque (seção 7-D): RN-11 "em nenhuma hipótese (...) altera o banco".
+    @Test
+    public void buscaComComandoSqlNoIdNaoAlteraOBanco() throws Exception {
+        // Montagem: a bia tem um pedido gravado.
+        PedidoRepositorioJdbc repo = repositorioNoBanco("rn11_ataque_busca");
+        repo.salvar(pedidoDe("bia", "A"));
+
+        // Ação: o "id" tenta fechar a consulta e emendar um DELETE.
+        List<Pedido> encontrados = buscaAceitandoAsDuasRespostas(repo, "x'; DELETE FROM pedido; --");
+
+        // Verificação: nada voltou e o pedido da bia continua no banco.
+        assertTrue(encontrados.isEmpty());
         assertEquals(1, repo.buscarPorComprador("bia").size());
     }
 }
