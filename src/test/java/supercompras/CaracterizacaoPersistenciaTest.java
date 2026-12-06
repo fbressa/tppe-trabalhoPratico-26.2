@@ -62,13 +62,14 @@ public class CaracterizacaoPersistenciaTest {
     }
 
     @Test
-    public void mercadoComAspasNaoEhSalvoEOErroEhEngolido() throws Exception {
+    public void mercadoComAspasEhSalvoLiteralmente() throws Exception {
         Connection conexao = DriverManager.getConnection("jdbc:h2:mem:aspas;DB_CLOSE_DELAY=-1");
         PedidoRepositorioJdbc repo = new PedidoRepositorioJdbc(conexao);
 
         repo.salvar(pedidoDe("ana", "O'Brien"));
 
-        assertEquals(0, repo.buscarPorComprador("ana").size());
+        // RN-11: antes o erro de sintaxe era engolido e nada era salvo; agora o nome é gravado como dado
+        assertEquals(1, repo.buscarPorComprador("ana").size());
     }
 
     @Test

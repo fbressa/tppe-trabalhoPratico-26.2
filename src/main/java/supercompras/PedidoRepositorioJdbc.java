@@ -27,13 +27,25 @@ public class PedidoRepositorioJdbc implements PedidoRepositorio {
 
     public void salvar(Pedido p) {
         try {
-            Statement s = c.createStatement();
-            s.executeUpdate("INSERT INTO pedido VALUES ('" + p.getId() + "', '" + p.getCompradorId() + "', '"
-                    + p.getMercado() + "', '" + p.getProtocolo() + "', " + p.getSubtotal() + ", " + p.getFrete()
-                    + ", " + p.getTotal() + ")");
+            // RN-11: consulta parametrizada; os valores entram nos ? como dados,
+            // então aspas, ; e comandos SQL no nome do mercado são gravados literalmente
+            PreparedStatement s = c.prepareStatement("INSERT INTO pedido VALUES (?, ?, ?, ?, ?, ?, ?)");
+            s.setString(1, p.getId());
+            s.setString(2, p.getCompradorId());
+            s.setString(3, p.getMercado());
+            s.setString(4, p.getProtocolo());
+            s.setBigDecimal(5, p.getSubtotal());
+            s.setBigDecimal(6, p.getFrete());
+            s.setBigDecimal(7, p.getTotal());
+            s.executeUpdate();
+            // RN-11: preparado uma vez; a cada item só os valores mudam
+            PreparedStatement si = c.prepareStatement("INSERT INTO pedido_item VALUES (?, ?, ?, ?)");
             for (Map.Entry<String, Integer> e : p.getItens().entrySet()) {
-                s.executeUpdate("INSERT INTO pedido_item VALUES ('" + p.getId() + "', '" + e.getKey() + "', "
-                        + e.getValue() + ", " + p.getValoresPorSku().get(e.getKey()) + ")");
+                si.setString(1, p.getId());
+                si.setString(2, e.getKey());
+                si.setInt(3, e.getValue());
+                si.setBigDecimal(4, p.getValoresPorSku().get(e.getKey()));
+                si.executeUpdate();
             }
         } catch (SQLException e) {
             e.printStackTrace();
