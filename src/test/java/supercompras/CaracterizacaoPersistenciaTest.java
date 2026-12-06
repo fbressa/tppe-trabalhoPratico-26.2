@@ -51,13 +51,14 @@ public class CaracterizacaoPersistenciaTest {
     }
 
     @Test
-    public void buscaComSqlInjectionDevolvePedidosDeOutrasPessoas() throws Exception {
+    public void buscaComSqlInjectionNaoDevolvePedidosDeOutrasPessoas() throws Exception {
         Connection conexao = DriverManager.getConnection("jdbc:h2:mem:injecao;DB_CLOSE_DELAY=-1");
         PedidoRepositorioJdbc repo = new PedidoRepositorioJdbc(conexao);
         repo.salvar(pedidoDe("ana", "A"));
         repo.salvar(pedidoDe("bia", "A"));
 
-        assertEquals(2, repo.buscarPorComprador("x' OR '1'='1").size());
+        // RN-11: antes a injeção devolvia os 2 pedidos; com a consulta parametrizada, nenhum
+        assertEquals(0, repo.buscarPorComprador("x' OR '1'='1").size());
     }
 
     @Test

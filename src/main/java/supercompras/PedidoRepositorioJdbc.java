@@ -1,6 +1,7 @@
 package supercompras;
 
 import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
@@ -42,8 +43,10 @@ public class PedidoRepositorioJdbc implements PedidoRepositorio {
     public List<Pedido> buscarPorComprador(String compradorId) {
         List<Pedido> r = new ArrayList<>();
         try {
-            Statement s = c.createStatement();
-            ResultSet rs = s.executeQuery("SELECT * FROM pedido WHERE comprador_id = '" + compradorId + "'");
+            // RN-11: consulta parametrizada; o id entra como dado (no ?), nunca como parte do SQL
+            PreparedStatement s = c.prepareStatement("SELECT * FROM pedido WHERE comprador_id = ?");
+            s.setString(1, compradorId);
+            ResultSet rs = s.executeQuery();
             while (rs.next()) {
                 Pedido p = new Pedido();
                 p.setId(rs.getString("id"));
@@ -53,8 +56,11 @@ public class PedidoRepositorioJdbc implements PedidoRepositorio {
                 p.setSubtotal(rs.getBigDecimal("subtotal"));
                 p.setFrete(rs.getBigDecimal("frete"));
                 p.setTotal(rs.getBigDecimal("total"));
-                Statement s2 = c.createStatement();
-                ResultSet ri = s2.executeQuery("SELECT * FROM pedido_item WHERE pedido_id = '" + p.getId() + "'");
+                // RN-11: também parametrizada; o id do pedido veio do banco, mas foi
+                // gravado a partir de dados externos (injeção de segunda ordem)
+                PreparedStatement s2 = c.prepareStatement("SELECT * FROM pedido_item WHERE pedido_id = ?");
+                s2.setString(1, p.getId());
+                ResultSet ri = s2.executeQuery();
                 while (ri.next()) {
                     p.getItens().put(ri.getString("sku"), ri.getInt("quantidade"));
                     p.getValoresPorSku().put(ri.getString("sku"), ri.getBigDecimal("valor"));
