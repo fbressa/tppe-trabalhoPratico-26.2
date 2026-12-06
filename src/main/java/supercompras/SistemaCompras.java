@@ -45,33 +45,34 @@ public class SistemaCompras {
         // pede cotacao pra todo mundo
         List<Cotacao> cotacoesValidas = new ArrayList<>();
         for (Mercado m : mercados) {
-            double total = 0;
+            BigDecimal total = BigDecimal.ZERO;
             Map<String, BigDecimal> precos = null;
+            BigDecimal frete;
             try {
                 precos = m.cotarPrecosUnitarios(lote);
                 for (String sku : lote.keySet()) {
                     BigDecimal p = precos.get(sku);
-                    if (p == null) {
-                        total += 0;
-                    } else {
-                        total += p.doubleValue() * lote.get(sku);
+                    if (p != null) {
+                        total = total.add(arredondar(p.multiply(BigDecimal.valueOf(lote.get(sku)))));
                     }
                 }
-                // frete a gente soma depois
+                frete = arredondar(m.frete(lote));
+                total = total.add(frete);
             } catch (Throwable t) {
                 System.out.println("erro no mercado " + m.nome());
                 continue;
             }
-            cotacoesValidas.add(new Cotacao(m, precos, total));
+            cotacoesValidas.add(new Cotacao(m, precos, frete, total));
         }
         if (cotacoesValidas.isEmpty()) {
             throw new SemCotacaoValidaException("nenhum mercado tem cotação válida");
         }
-        cotacoesValidas.sort(Comparator.comparingDouble(Cotacao::total));
+        cotacoesValidas.sort(Comparator.comparing(Cotacao::total));
         // compra com fail-over (RN-08): do mais barato ao mais caro, para no primeiro sucesso
         Map<String, Integer> loteImutavel = Map.copyOf(lote);
         Mercado vencedor = null;
         Map<String, BigDecimal> melhorPrecos = null;
+        BigDecimal freteLote = null;
         String protocolo = null;
         for (Cotacao cotacao : cotacoesValidas) {
             Map<String, BigDecimal> precosDoLote = precosSomenteDoLote(cotacao.precos(), lote);
@@ -79,6 +80,7 @@ public class SistemaCompras {
             if (protocoloRecebido.isPresent()) {
                 vencedor = cotacao.mercado();
                 melhorPrecos = precosDoLote;
+                freteLote = cotacao.frete();
                 protocolo = protocoloRecebido.get();
                 break;
             }
@@ -89,11 +91,6 @@ public class SistemaCompras {
         ResultadoRodada r = new ResultadoRodada();
         r.mercadoVencedor = vencedor.nome();
         r.protocolo = protocolo;
-        BigDecimal freteLote = null;
-        try {
-            freteLote = vencedor.frete(lote);
-        } catch (Exception e) {
-        }
         Map<String, Map<String, BigDecimal>> valoresPorSku = repartirTodosOsSkus(lote, melhorPrecos);
         Map<String, Map<String, BigDecimal>> valoresDoPedidoPorComprador = new HashMap<>();
         Map<String, BigDecimal> subtotaisPorComprador = new HashMap<>();
@@ -226,7 +223,11 @@ public class SistemaCompras {
         return compradores;
     }
 
-    private record Cotacao(Mercado mercado, Map<String, BigDecimal> precos, double total) {
+    private record Cotacao(Mercado mercado, Map<String, BigDecimal> precos, BigDecimal frete, BigDecimal total) {
+    }
+
+    private static BigDecimal arredondar(BigDecimal valor) {
+        return valor.setScale(2, RoundingMode.HALF_EVEN);
     }
 
     private Optional<String> tentarComprar(Mercado mercado, Map<String, Integer> lote,

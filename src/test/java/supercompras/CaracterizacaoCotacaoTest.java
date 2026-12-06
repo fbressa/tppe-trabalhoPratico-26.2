@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.junit.Ignore;
 import org.junit.Test;
 
 public class CaracterizacaoCotacaoTest {
@@ -40,6 +41,7 @@ public class CaracterizacaoCotacaoTest {
         assertEquals(Integer.valueOf(1), mercado.loteRecebido.get("XXX-0000"));
     }
 
+    @Ignore("comportamento do legado substituído pela RN-05: o frete agora entra no total (ver Rn05TotalMercadoTest.freteEntraNaEscolhaDoMercado)")
     @Test
     public void escolhaDoMercadoIgnoraOFrete() {
         MercadoFalso a = new MercadoFalso("A").comPreco("LEI-0001", "1.00").comFrete("100.00");
