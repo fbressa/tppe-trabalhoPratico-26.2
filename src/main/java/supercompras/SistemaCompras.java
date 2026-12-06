@@ -3,12 +3,16 @@ package supercompras;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.*;
+import java.util.logging.Logger;
 
 /**
  * Compras coletivas de supermercado.
  * (código legado: funciona "na maioria dos casos")
  */
 public class SistemaCompras {
+    // RN-11: logs via java.util.logging (System.out não é logging)
+    private static final Logger LOG = Logger.getLogger(SistemaCompras.class.getName());
+
     public List<Mercado> mercados;
     public PedidoRepositorio repo;
     public Map<String, Map<String, Integer>> listas = new LinkedHashMap<>();
@@ -23,7 +27,6 @@ public class SistemaCompras {
     public void receberLista(String compradorId, Map<String, Integer> itens) {
         CompradorId id = new CompradorId(compradorId);
         ListaCompras lista = new ListaCompras(itens);
-        System.out.println("Recebendo lista de " + id.valor() + " com itens " + lista.comoMapa());
         listas.put(id.valor(), lista.comoMapa());
     }
 
@@ -61,7 +64,8 @@ public class SistemaCompras {
                 }
                 // frete a gente soma depois
             } catch (Throwable t) {
-                System.out.println("erro no mercado " + m.nome());
+                // RN-11: o nome vem de um sistema externo; é sanitizado para não quebrar a linha do log
+                LOG.warning("mercado desqualificado na cotação: " + paraLog(m.nome()));
                 continue;
             }
             if (total < melhorTotal) {
@@ -156,5 +160,11 @@ public class SistemaCompras {
             }
         }
         return pesos;
+    }
+
+    // RN-11: troca quebras de linha e outros caracteres de controle por espaço,
+    // para um valor não confiável nunca forjar uma linha nova no log (log injection)
+    private static String paraLog(String valorExterno) {
+        return String.valueOf(valorExterno).replaceAll("[\\p{Cntrl}\\u0085\\u2028\\u2029]", " ");
     }
 }
