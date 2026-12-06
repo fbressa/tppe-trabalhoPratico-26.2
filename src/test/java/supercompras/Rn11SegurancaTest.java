@@ -38,9 +38,8 @@ public class Rn11SegurancaTest {
         p.setSubtotal(new BigDecimal("1.00"));
         p.setFrete(new BigDecimal("0.00"));
         p.setTotal(new BigDecimal("1.00"));
-        p.getItens().put("LEI-0001", 1);
-        p.getValoresPorSku().put("LEI-0001", new BigDecimal("1.00"));
-        return p;
+        p.setItens(Map.of("LEI-0001", 1));
+        p.setValoresPorSku(Map.of("LEI-0001", new BigDecimal("1.00")));        return p;
     }
 
     // RN-11: buscarPorComprador "em nenhuma hipótese devolve pedidos de outras
