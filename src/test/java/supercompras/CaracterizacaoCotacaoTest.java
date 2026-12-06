@@ -29,6 +29,7 @@ public class CaracterizacaoCotacaoTest {
         assertEquals(Integer.valueOf(5), mercado.loteRecebido.get("LEI-0001"));
     }
 
+    @Ignore("comportamento do legado substituído pela RN-03: o lote agora é imutável (ver Rn03LoteTest.loteEntregueAoMercadoEhImutavel)")
     @Test
     public void loteEntregueAoMercadoPodeSerAlterado() {
         MercadoFalso mercado = new MercadoFalso("A").comPreco("LEI-0001", "1.00");

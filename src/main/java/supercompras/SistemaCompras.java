@@ -50,9 +50,10 @@ public class SistemaCompras {
             }
         }
         // pede cotacao pra todo mundo
+        Map<String, Integer> loteImutavel = Map.copyOf(lote);
         List<Cotacao> cotacoesValidas = new ArrayList<>();
         for (Mercado m : mercados) {
-            Optional<Cotacao> cotacao = cotar(m, lote);
+            Optional<Cotacao> cotacao = cotar(m, loteImutavel);
             if (cotacao.isPresent()) {
                 cotacoesValidas.add(cotacao.get());
             } else {
@@ -64,7 +65,6 @@ public class SistemaCompras {
         }
         cotacoesValidas.sort(Comparator.comparing(Cotacao::total));
         // compra com fail-over (RN-08): do mais barato ao mais caro, para no primeiro sucesso
-        Map<String, Integer> loteImutavel = Map.copyOf(lote);
         Mercado vencedor = null;
         Map<String, BigDecimal> melhorPrecos = null;
         BigDecimal freteLote = null;
