@@ -137,10 +137,25 @@ public class SistemaCompras {
             p.setTotal(BigDecimal.valueOf(Math.round((sub + f) * 100) / 100.0));
             totalLote += sub + f;
             r.pedidos.add(p);
-            repo.salvar(p);
+            // hoje montar e salvar estão misturados no mesmo laço. separando os dois, você consegue consumir as listas entre a montagem e o salvamento 
         }
         r.totalLote = BigDecimal.valueOf(Math.round(totalLote * 100) / 100.0);
         listas.clear();
+
+        // RN-10: salva um a um; a falha de um pedido não impede os demais
+        RuntimeException primeiraFalha = null;
+        for (Pedido p : r.pedidos) {
+            try {
+                repo.salvar(p);
+            } catch (RuntimeException e) {
+                if (primeiraFalha == null) {
+                    primeiraFalha = e;
+                }
+            }
+        }
+        if (primeiraFalha != null) {
+            throw new PersistenciaException("falha ao salvar pedidos", primeiraFalha);
+        }
         return r;
     }
 
