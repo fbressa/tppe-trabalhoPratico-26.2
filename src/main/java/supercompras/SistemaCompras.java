@@ -50,9 +50,10 @@ public class SistemaCompras {
             }
         }
         // pede cotacao pra todo mundo
+        Map<String, Integer> loteImutavel = Map.copyOf(lote);
         List<Cotacao> cotacoesValidas = new ArrayList<>();
         for (Mercado m : mercados) {
-            Optional<Cotacao> cotacao = cotar(m, lote);
+            Optional<Cotacao> cotacao = cotar(m, loteImutavel);
             if (cotacao.isPresent()) {
                 cotacoesValidas.add(cotacao.get());
             } else {
@@ -62,9 +63,8 @@ public class SistemaCompras {
         if (cotacoesValidas.isEmpty()) {
             throw new SemCotacaoValidaException("nenhum mercado tem cotação válida");
         }
-        cotacoesValidas.sort(Comparator.comparing(Cotacao::total));
+        cotacoesValidas.sort(Comparator.comparing(Cotacao::total).thenComparing(Cotacao::nome));
         // compra com fail-over (RN-08): do mais barato ao mais caro, para no primeiro sucesso
-        Map<String, Integer> loteImutavel = Map.copyOf(lote);
         Mercado vencedor = null;
         Map<String, BigDecimal> melhorPrecos = null;
         BigDecimal freteLote = null;
@@ -237,7 +237,7 @@ public class SistemaCompras {
         return compradores;
     }
 
-    private record Cotacao(Mercado mercado, Map<String, BigDecimal> precos, BigDecimal frete, BigDecimal total) {
+    private record Cotacao(Mercado mercado, String nome, Map<String, BigDecimal> precos, BigDecimal frete, BigDecimal total) {
     }
 
     private Optional<Cotacao> cotar(Mercado mercado, Map<String, Integer> lote) {
@@ -265,7 +265,7 @@ public class SistemaCompras {
                 return Optional.empty();
             }
             frete = arredondar(frete);
-            return Optional.of(new Cotacao(mercado, Map.copyOf(precos), frete, total.add(frete)));
+            return Optional.of(new Cotacao(mercado, nome, Map.copyOf(precos), frete, total.add(frete)));
         } catch (MercadoIndisponivelException | RuntimeException e) {
             return Optional.empty();
         }
