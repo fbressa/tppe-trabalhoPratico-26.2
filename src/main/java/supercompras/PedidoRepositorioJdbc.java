@@ -8,6 +8,8 @@ import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.math.BigDecimal;
+import java.util.HashMap;
 
 public class PedidoRepositorioJdbc implements PedidoRepositorio {
     Connection c;
@@ -78,8 +80,14 @@ public class PedidoRepositorioJdbc implements PedidoRepositorio {
                 s2.setString(1, p.getId());
                 ResultSet ri = s2.executeQuery();
                 while (ri.next()) {
-                    p.getItens().put(ri.getString("sku"), ri.getInt("quantidade"));
-                    p.getValoresPorSku().put(ri.getString("sku"), ri.getBigDecimal("valor"));
+                    Map<String, Integer> itens = new HashMap<>();
+                    Map<String, BigDecimal> valores = new HashMap<>();
+                    while (ri.next()) {
+                        itens.put(ri.getString("sku"), ri.getInt("quantidade"));
+                        valores.put(ri.getString("sku"), ri.getBigDecimal("valor"));
+                    }
+                    p.setItens(itens);
+                    p.setValoresPorSku(valores);
                 }
                 r.add(p);
             }
