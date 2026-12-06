@@ -53,6 +53,7 @@ public class CaracterizacaoCotacaoTest {
         assertEquals("A", sistema.fecharRodada().getMercadoVencedor());
     }
 
+    @Ignore("comportamento do legado substituído pela RN-04: mercado sem o item é desqualificado (ver Rn04CotacaoTest.skuAusenteDesqualifica)")
     @Test
     public void mercadoSemOItemVenceEOSistemaQuebra() {
         MercadoFalso semItem = new MercadoFalso("A");
@@ -80,6 +81,7 @@ public class CaracterizacaoCotacaoTest {
         assertEquals("B", sistema.fecharRodada().getMercadoVencedor());
     }
 
+    @Ignore("comportamento do legado substituído pela RN-04: Error propaga (ver Rn04CotacaoTest.errorAoCotarPropaga)")
     @Test
     public void errorAoCotarTambemEhEngolido() {
         MercadoFalso comErro = new MercadoFalso("A").comPreco("LEI-0001", "1.00")
