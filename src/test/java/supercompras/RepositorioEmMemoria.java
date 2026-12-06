@@ -18,7 +18,7 @@ public class RepositorioEmMemoria implements PedidoRepositorio {
     @Override
     public void salvar(Pedido pedido) {
         if (compradoresQueFalham.contains(pedido.getCompradorId())) {
-            throw new RuntimeException("falha simulada ao salvar");
+            throw new RuntimeException("falha simulada ao salvar " + pedido.getCompradorId());
         }
         salvos.add(pedido);
     }

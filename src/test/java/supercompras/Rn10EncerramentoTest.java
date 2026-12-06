@@ -137,4 +137,109 @@ public class Rn10EncerramentoTest {
         // Verificação: mesmo com a falha da ana, bia e carla foram salvas.
         assertEquals(List.of("bia", "carla"), compradoresSalvos(repo));
     }
+
+    // RN-10: "a mensagem contém o protocolo e o nome do mercado da compra já
+    // confirmada (para que alguém possa reconciliar)".
+    @Test
+    public void mensagemDaFalhaContemProtocoloENomeDoMercado() {
+        // Montagem: o mercado devolve um protocolo conhecido e o pedido da bia falha.
+        mercado.comProtocolo("PROTO-77");
+        SistemaCompras sistema = sistemaCom(new RepositorioEmMemoria().falhandoParaComprador("bia"));
+        sistema.receberLista("ana", umLeite());
+        sistema.receberLista("bia", umLeite());
+
+        // Ação: a rodada termina com PersistenciaException.
+        PersistenciaException falha = assertThrows(PersistenciaException.class, () -> sistema.fecharRodada());
+
+        // Verificação: com a mensagem dá para achar a compra feita no mercado.
+        assertTrue("mensagem sem protocolo: " + falha.getMessage(), falha.getMessage().contains("PROTO-77"));
+        assertTrue("mensagem sem mercado: " + falha.getMessage(), falha.getMessage().contains("MercadoA"));
+    }
+
+    // RN-10: "A causa é a primeira falha original".
+    @Test
+    public void causaEhAPrimeiraFalhaNaOrdemDeComprador() {
+        // Montagem: bia e carla falham; as listas chegam com a carla antes,
+        // para provar que "primeira" é na ordem de salvamento, não de chegada.
+        RepositorioEmMemoria repo = new RepositorioEmMemoria()
+                .falhandoParaComprador("bia")
+                .falhandoParaComprador("carla");
+        SistemaCompras sistema = sistemaCom(repo);
+        sistema.receberLista("carla", umLeite());
+        sistema.receberLista("ana", umLeite());
+        sistema.receberLista("bia", umLeite());
+
+        // Ação.
+        PersistenciaException falha = assertThrows(PersistenciaException.class, () -> sistema.fecharRodada());
+
+        // Verificação: a causa é a exceção original da bia (a primeira a falhar).
+        assertEquals("falha simulada ao salvar bia", falha.getCause().getMessage());
+    }
+
+    // RN-10: "as demais ficam como exceções suprimidas".
+    @Test
+    public void demaisFalhasFicamComoSuprimidas() {
+        // Montagem: bia e carla falham.
+        RepositorioEmMemoria repo = new RepositorioEmMemoria()
+                .falhandoParaComprador("bia")
+                .falhandoParaComprador("carla");
+        SistemaCompras sistema = sistemaCom(repo);
+        sistema.receberLista("ana", umLeite());
+        sistema.receberLista("bia", umLeite());
+        sistema.receberLista("carla", umLeite());
+
+        // Ação.
+        PersistenciaException falha = assertThrows(PersistenciaException.class, () -> sistema.fecharRodada());
+
+        // Verificação: a falha da carla não se perdeu; está entre as suprimidas.
+        assertEquals(1, falha.getSuppressed().length);
+        assertEquals("falha simulada ao salvar carla", falha.getSuppressed()[0].getMessage());
+    }
+
+    // Ataque (seção 7-D, falha de banco): o banco falha em todos os pedidos.
+    @Test
+    public void ataqueBancoFalhandoEmTodosOsPedidosNaoPerdeNenhumaFalha() {
+        // Montagem: todos os pedidos falham.
+        RepositorioEmMemoria repo = new RepositorioEmMemoria()
+                .falhandoParaComprador("ana")
+                .falhandoParaComprador("bia")
+                .falhandoParaComprador("carla");
+        SistemaCompras sistema = sistemaCom(repo);
+        sistema.receberLista("ana", umLeite());
+        sistema.receberLista("bia", umLeite());
+        sistema.receberLista("carla", umLeite());
+
+        // Ação.
+        PersistenciaException falha = assertThrows(PersistenciaException.class, () -> sistema.fecharRodada());
+
+        // Verificação: nada foi salvo, e as 3 falhas estão registradas
+        // (1 como causa + 2 como suprimidas).
+        assertTrue(repo.salvos.isEmpty());
+        assertEquals("falha simulada ao salvar ana", falha.getCause().getMessage());
+        assertEquals(2, falha.getSuppressed().length);
+    }
+
+    // Ataque: um Error (problema da JVM) não é "falha de persistência".
+    // README, RN-04/RN-08: Error jamais é capturado, deve propagar.
+    @Test
+    public void ataqueErrorDoRepositorioPropagaSemVirarPersistenciaException() {
+        // Montagem: repositório que lança um Error ao salvar (criado aqui
+        // mesmo, porque o RepositorioEmMemoria só lança RuntimeException).
+        PedidoRepositorio repoQuebrado = new PedidoRepositorio() {
+            @Override
+            public void salvar(Pedido pedido) {
+                throw new OutOfMemoryError("simulado");
+            }
+
+            @Override
+            public List<Pedido> buscarPorComprador(String compradorId) {
+                return new ArrayList<>();
+            }
+        };
+        SistemaCompras sistema = sistemaCom(repoQuebrado);
+        sistema.receberLista("ana", umLeite());
+
+        // Ação + verificação: sai o próprio Error, não uma PersistenciaException.
+        assertThrows(OutOfMemoryError.class, () -> sistema.fecharRodada());
+    }
 }
