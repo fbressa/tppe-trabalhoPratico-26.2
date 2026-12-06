@@ -25,11 +25,19 @@ public class SistemaCompras {
 
     // recebe a lista de um comprador
     public void receberLista(String compradorId, Map<String, Integer> itens) {
-        CompradorId id = new CompradorId(compradorId);
-        ListaCompras lista = new ListaCompras(itens);
-        // RN-02: o mesmo comprador não pode enviar uma segunda lista na mesma rodada
-        if (listas.containsKey(id.valor())) {
-            throw new EntradaInvalidaException("comprador já enviou lista nesta rodada");
+        CompradorId id;
+        ListaCompras lista;
+        try {
+            id = new CompradorId(compradorId);
+            lista = new ListaCompras(itens);
+            // RN-02: o mesmo comprador não pode enviar uma segunda lista na mesma rodada
+            if (listas.containsKey(id.valor())) {
+                throw new EntradaInvalidaException("comprador já enviou lista nesta rodada");
+            }
+        } catch (EntradaInvalidaException e) {
+            // RN-02: toda rejeição é registrada uma vez, em uma linha, sem o valor rejeitado
+            LOGGER.warning("lista de compras rejeitada: entrada inválida");
+            throw e;
         }
         // RN-11: a lista recebida (entrada bruta do usuário) não é registrada em log nem impressa
         listas.put(id.valor(), lista.comoMapa());
