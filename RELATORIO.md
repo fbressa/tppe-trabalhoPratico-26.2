@@ -32,7 +32,7 @@ _Em até 10 linhas: antes (o legado) e depois (suas classes e responsabilidades)
 0554c7e | af6eeca, f2fd1eb, 3441d72 | 7b273f7 |
 | RN-08 | | | | |
 | RN-09 | | | | |
-| RN-10 | | | | |
+| RN-10 | `Rn10EncerramentoTest`: `fecharRodadaSemListasLancaIllegalState`, `fecharRodadaDuasVezesLancaIllegalStateNaSegunda`, `depoisDoEncerramentoCompradorPodeEnviarNovaLista` (proteção), `listasSaoConsumidasMesmoQuandoOSalvamentoFalha`, `pedidosSaoSalvosEmOrdemCrescenteDeComprador`, `falhaDeUmPedidoNaoImpedeOSalvamentoDosDemais`; caracterizações atualizadas `fecharRodadaSemListasLancaIllegalState` e `falhaAoSalvarUmPedidoNaoInterrompeOsSeguintes`, em `CaracterizacaoPersistenciaTest` | `b5b6b2f` (encerramento), `486b196` (ordem e falha isolada) | `ea6cbf3` (IllegalStateException e TreeMap), `0283c24` (clear após a compra e salvamento tolerante a falhas) | |
 | RN-11 | | | | |
 | RN-12 | | | | |
 
@@ -41,7 +41,7 @@ _Em até 10 linhas: antes (o legado) e depois (suas classes e responsabilidades)
 | Técnica defensiva | Onde foi aplicada | Problema que evita | Teste que ataca a defesa | Custo / efeito colateral |
 |---|---|---|---|---|
 | Barricada | `SistemaCompras.receberLista`, validação do identificador com `FORMATO_ID_COMPRADOR` e `matches()` | Identificador malicioso ou fora do formato entrando no sistema | `Rn01IdentificadorCompradorTest`, ataques `ana\n`, dígitos árabes e cirílico (`63521f5`) | Uma verificação de regex por chamada; mensagem genérica, que não diz qual parte do id está errada |
-| Fail fast / pré-condição | | | | |
+| Fail fast / pré-condição | `SistemaCompras.fecharRodada`, no início: `if (listas.isEmpty())` lança `IllegalStateException` | Fechar rodada sem listas pendentes: comprar um lote vazio no mercado ou repetir uma compra já confirmada | `fecharRodadaSemListasLancaIllegalState`, `fecharRodadaDuasVezesLancaIllegalStateNaSegunda` e `listasSaoConsumidasMesmoQuandoOSalvamentoFalha` (`b5b6b2f`, `ea6cbf3`) | Uma verificação por chamada; quem chama precisa tratar a exceção em vez de receber um resultado vazio |
 | Asserção | | | | |
 | Exceção com contexto | | | | |
 | Cópia defensiva / imutabilidade | | | | |
