@@ -27,6 +27,14 @@ public class Rn02ListaDeComprasTest {
     }
 
     @Test
+    public void rejeitaSegundaListaDoMesmoCompradorNaRodada() {
+        sistema.receberLista("ana", Map.of("LEI-0001", 1));
+
+        assertThrows(EntradaInvalidaException.class,
+                () -> sistema.receberLista("ana", Map.of("LEI-0001", 5)));
+    }
+
+    @Test
     public void rejeitaListaNula() {
         assertThrows(EntradaInvalidaException.class,
                 () -> sistema.receberLista("ana", null));
