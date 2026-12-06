@@ -14,10 +14,15 @@ public final class CompradorId {
     private final String valor;
 
     public CompradorId(String valor) {
-        if (valor == null || !FORMATO_ID_COMPRADOR.matcher(valor).matches()) {
+        if (!ehValido(valor)) {
             throw new EntradaInvalidaException("identificador de comprador inválido");
         }
         this.valor = valor;
+    }
+
+    /** RN-01: diz se o texto está no formato, sem lançar exceção (usado também pela RN-11). */
+    public static boolean ehValido(String valor) {
+        return valor != null && FORMATO_ID_COMPRADOR.matcher(valor).matches();
     }
 
     public String valor() {

@@ -27,10 +27,11 @@ public class SistemaCompras {
     public void receberLista(String compradorId, Map<String, Integer> itens) {
         CompradorId id = new CompradorId(compradorId);
         ListaCompras lista = new ListaCompras(itens);
+        // RN-02: o mesmo comprador não pode enviar uma segunda lista na mesma rodada
         if (listas.containsKey(id.valor())) {
             throw new EntradaInvalidaException("comprador já enviou lista nesta rodada");
         }
-        System.out.println("Recebendo lista de " + id.valor() + " com itens " + lista.comoMapa());
+        // RN-11: a lista recebida (entrada bruta do usuário) não é registrada em log nem impressa
         listas.put(id.valor(), lista.comoMapa());
     }
 
@@ -60,6 +61,7 @@ public class SistemaCompras {
             if (cotacao.isPresent()) {
                 cotacoesValidas.add(cotacao.get());
             } else {
+                // RN-04/RN-11: mensagem fixa; o nome do mercado é dado externo e não vai para o log
                 LOGGER.warning("mercado desqualificado: cotação inválida");
             }
         }
