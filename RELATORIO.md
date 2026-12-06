@@ -33,7 +33,7 @@ _Em até 10 linhas: antes (o legado) e depois (suas classes e responsabilidades)
 | RN-08 | | | | |
 | RN-09 | | | | |
 | RN-10 | | | | |
-| RN-11 | | | | |
+| RN-11 | `Rn11SegurancaTest`: `buscaComSqlInjectionNaoDevolvePedidosDeOutrasPessoas`, `mercadoComAspasPontoEVirgulaESqlVoltaIdentico`, `mercadoComComandoSqlNaoAlteraOutrosPedidos` (ataque), `buscaComIdForaDoFormatoNaoDevolvePedidos`, `buscaComComandoSqlNoIdNaoAlteraOBanco` (ataque, proteção), `mercadoComQuebraDeLinhaNoNomeGeraLogEmUmaLinhaSo` (ataque) e `receberListaNaoRegistraAEntradaBrutaDoUsuario`; caracterizações atualizadas `buscaComSqlInjectionNaoDevolvePedidosDeOutrasPessoas` e `mercadoComAspasEhSalvoLiteralmente`, em `CaracterizacaoPersistenciaTest` | `73e8871` (injeção na busca), `b8731e2` (dados literais no salvar), `f3d5cf8` (id fora do formato), `a7ee1f2` (logs) | `72096a4` (busca parametrizada), `6cdd239` (salvar parametrizado), `25452bf` (lista vazia para id inválido, com Extract Method `CompradorId.ehValido`), `dff8d16` (`java.util.logging` com sanitização) | |
 | RN-12 | | | | |
 
 ## 4. Defesas: técnica, lugar, ataque e teste
@@ -46,8 +46,8 @@ _Em até 10 linhas: antes (o legado) e depois (suas classes e responsabilidades)
 | Exceção com contexto | | | | |
 | Cópia defensiva / imutabilidade | | | | |
 | `try-with-resources` | | | | |
-| Consulta parametrizada | | | | |
-| Log seguro | | | | |
+| Consulta parametrizada | `PedidoRepositorioJdbc.salvar` e `buscarPorComprador`: `PreparedStatement` com `?` nas 4 consultas com dados (inclusive a de itens, contra injeção de segunda ordem) | SQL injection: id `x' OR '1'='1` devolvendo pedidos de todos; nome de mercado com `'); DELETE FROM pedido; --` apagando pedidos de outros clientes; aspas quebrando o INSERT e o pedido sumindo | `buscaComSqlInjectionNaoDevolvePedidosDeOutrasPessoas`, `mercadoComAspasPontoEVirgulaESqlVoltaIdentico`, `mercadoComComandoSqlNaoAlteraOutrosPedidos`, `buscaComComandoSqlNoIdNaoAlteraOBanco` (`73e8871`, `b8731e2`, `72096a4`, `6cdd239`) | Praticamente nenhum: um objeto por consulta (o de itens é preparado uma vez e reutilizado). O `CREATE TABLE` do construtor segue com `Statement`, pois não recebe dados |
+| Log seguro | `SistemaCompras`: `Logger` de `java.util.logging`; mercado desqualificado registrado em WARNING com o nome passado por `paraLog` (troca `\p{Cntrl}`, `\u0085`, `\u2028`, `\u2029` por espaço); `receberLista` deixou de imprimir a lista recebida | *Log injection* (nome de mercado com `\n` forjando uma linha falsa no log) e vazamento da entrada bruta do usuário | `mercadoComQuebraDeLinhaNoNomeGeraLogEmUmaLinhaSo` e `receberListaNaoRegistraAEntradaBrutaDoUsuario`, com handler no logger raiz (`a7ee1f2`, `dff8d16`) | O log perde a forma original do nome (quebras viram espaço); os `printStackTrace` do repositório e do `comprar()` ficaram para a RN-12 e a RN-08 |
 
 ## 5. Onde NÃO aplicamos defesa (e por quê)
 
