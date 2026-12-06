@@ -5,6 +5,7 @@ import static org.junit.Assert.*;
 import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.util.List;
 import org.junit.Test;
 
 /** RN-11: segurança (SQL parametrizado, dados literais) e logs. */
@@ -47,5 +48,38 @@ public class Rn11SegurancaTest {
 
         // Verificação: ninguém se chama "x' OR '1'='1", então nada pode voltar.
         assertEquals(0, encontrados);
+    }
+
+    // RN-11: "Os dados são gravados e lidos literalmente: o nome de um mercado
+    // pode conter aspas, ponto e vírgula e até comandos SQL, e deve voltar idêntico".
+    @Test
+    public void mercadoComAspasPontoEVirgulaESqlVoltaIdentico() throws Exception {
+        // Montagem: nome de mercado com as três coisas que a regra cita.
+        PedidoRepositorioJdbc repo = repositorioNoBanco("rn11_literal");
+        String mercadoHostil = "O'Brien; DROP TABLE pedido; --";
+
+        // Ação: grava e lê de volta.
+        repo.salvar(pedidoDe("ana", mercadoHostil));
+        List<Pedido> encontrados = repo.buscarPorComprador("ana");
+
+        // Verificação: o pedido foi gravado e o nome voltou exatamente igual.
+        assertEquals(1, encontrados.size());
+        assertEquals(mercadoHostil, encontrados.get(0).getMercado());
+    }
+
+    // Ataque (seção 7-D): um nome de mercado que tenta fechar o INSERT e
+    // executar um DELETE não pode afetar os dados que já estão no banco.
+    @Test
+    public void mercadoComComandoSqlNaoAlteraOutrosPedidos() throws Exception {
+        // Montagem: a bia já tem um pedido gravado.
+        PedidoRepositorioJdbc repo = repositorioNoBanco("rn11_ataque_salvar");
+        repo.salvar(pedidoDe("bia", "A"));
+
+        // Ação: grava um pedido cujo "mercado" tenta completar o INSERT
+        // e emendar um DELETE da tabela inteira.
+        repo.salvar(pedidoDe("ana", "x', 'P', 1, 0, 1); DELETE FROM pedido; --"));
+
+        // Verificação: o pedido da bia continua no banco.
+        assertEquals(1, repo.buscarPorComprador("bia").size());
     }
 }
