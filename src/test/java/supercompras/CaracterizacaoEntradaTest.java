@@ -35,6 +35,11 @@ public class CaracterizacaoEntradaTest {
     }
 
     // 1
+    // Registra o comportamento do legado antes da RN-02: a segunda lista do mesmo comprador
+    // substituía a primeira. Desde a RN-02 ela é rejeitada com EntradaInvalidaException
+    // (ver Rn02ListaDeComprasTest.rejeitaSegundaListaDoMesmoCompradorNaRodada), então este
+    // teste não vale mais. Fica ignorado apenas como documentação do comportamento antigo.
+    @Ignore("comportamento do legado substituído pela RN-02: segunda lista agora é rejeitada")
     @Test
     public void segundaListaDoMesmoCompradorSubstituiAPrimeira() {
         sistema.receberLista("ana", lista("LEI-0001", 1));
