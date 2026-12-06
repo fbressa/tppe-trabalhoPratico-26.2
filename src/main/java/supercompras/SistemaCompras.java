@@ -143,18 +143,22 @@ public class SistemaCompras {
         listas.clear();
 
         // RN-10: salva um a um; a falha de um pedido não impede os demais
-        RuntimeException primeiraFalha = null;
+        PersistenciaException excecao = null;
         for (Pedido p : r.pedidos) {
             try {
                 repo.salvar(p);
             } catch (RuntimeException e) {
-                if (primeiraFalha == null) {
-                    primeiraFalha = e;
+                if (excecao == null) {
+                    // RN-10: protocolo e mercado na mensagem, para permitir reconciliar a compra
+                    excecao = new PersistenciaException(
+                            "falha ao salvar pedidos da compra " + protocolo + " no mercado " + vencedor.nome(), e);
+                } else {
+                    excecao.addSuppressed(e);
                 }
             }
         }
-        if (primeiraFalha != null) {
-            throw new PersistenciaException("falha ao salvar pedidos", primeiraFalha);
+        if (excecao != null) {
+            throw excecao;
         }
         return r;
     }
