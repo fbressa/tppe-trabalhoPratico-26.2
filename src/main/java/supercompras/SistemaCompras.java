@@ -13,9 +13,9 @@ public class SistemaCompras {
     private static final Logger LOGGER = Logger.getLogger(SistemaCompras.class.getName());
     private static final BigDecimal PRECO_MINIMO = new BigDecimal("0.01");
 
-    public List<Mercado> mercados;
-    public PedidoRepositorio repo;
-    public Map<String, Map<String, Integer>> listas = new TreeMap<>(); // teste 1 rn10: new LinkedHashMap<> trocado por new TreeMap<>() , o LinkedHashMap guardava as listas na ordem de chegada agora guarda ordenado pela chave,
+    private final List<Mercado> mercados;
+    private final PedidoRepositorio repo;
+    private final Map<String, Map<String, Integer>> listas = new TreeMap<>(); // teste 1 rn10: new LinkedHashMap<> trocado por new TreeMap<>() , o LinkedHashMap guardava as listas na ordem de chegada agora guarda ordenado pela chave,
     static int contador = 0;
 
     public SistemaCompras(List<Mercado> mercados, PedidoRepositorio repo) {
