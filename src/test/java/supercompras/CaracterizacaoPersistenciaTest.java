@@ -22,13 +22,12 @@ public class CaracterizacaoPersistenciaTest {
         p.setSubtotal(new BigDecimal("1.00"));
         p.setFrete(new BigDecimal("0.00"));
         p.setTotal(new BigDecimal("1.00"));
-        p.getItens().put("LEI-0001", 1);
-        p.getValoresPorSku().put("LEI-0001", new BigDecimal("1.00"));
+        p.setItens(Map.of("LEI-0001", 1));
+        p.setValoresPorSku(Map.of("LEI-0001", new BigDecimal("1.00")));
         return p;
-
     }
 
-        private SistemaCompras sistemaCom(PedidoRepositorio repositorio) {
+    private SistemaCompras sistemaCom(PedidoRepositorio repositorio) {
         MercadoFalso mercado = new MercadoFalso("MercadoA").comPreco("LEI-0001", "1.00");
         List<Mercado> mercados = new ArrayList<>();
         mercados.add(mercado);
@@ -73,15 +72,13 @@ public class CaracterizacaoPersistenciaTest {
     }
 
     @Test
-    public void listaDePedidosDoResultadoPodeSerAlteradaPorFora() {
+    public void listaDePedidosDoResultadoNaoPodeSerAlteradaPorFora() {
         SistemaCompras sistema = sistemaCom(new RepositorioEmMemoria());
         sistema.receberLista("ana", listaSimples());
 
         ResultadoRodada resultado = sistema.fecharRodada();
 
-        resultado.getPedidos().clear();
-
-        assertTrue(resultado.getPedidos().isEmpty());
+        assertThrows(UnsupportedOperationException.class, () -> resultado.getPedidos().clear());
     }
 
     @Test
