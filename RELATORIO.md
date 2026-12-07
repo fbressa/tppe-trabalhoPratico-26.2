@@ -40,7 +40,7 @@ fecharRodada ──> lote imutável (RN-03)
 
 | # | Smell encontrado (nome do catálogo) | Onde estava | Refatoração aplicada (nome) | Teste que protegeu | Commit |
 |---|---|---|---|---|---|
-| 1 | Campos públicos | SistemaCompras.java, campos mercados, repo e listas (linhas 11–13) | | | |
+| 1 | Campos públicos | SistemaCompras.java, campos mercados, repo e listas (linhas 11–13) | Encapsulate Field: os três campos passaram a `private final`, sem getters, porque nenhum código fora da classe os lia e eles não fazem parte do contrato; `final` porque cada um recebe valor uma única vez | `ContratoApiTest` e a suíte inteira, sem alteração | `7b78cd6` |
 | 2 | obsessão por primitivos | SistemaCompras.java, linha 22, assinatura receberLista(String compradorId, Map<String, Integer> itens); linha 13, campo Map<String, Map<String, Integer>> listas; linha 27, listas.put(compradorId, itens) | Replace Primitive with Object (`CompradorId`, `ListaCompras`) na entrada de receberLista; o campo listas mantém o tipo original para não interferir no fecharRodada e na RN-07 | ContratoApiTest, CaracterizacaoEntradaTest, Rn01IdentificadorCompradorTest, Rn02ListaDeComprasTest, CaracterizacaoCompraTest | `5b6f92b` (CompradorId), `69ca7c9` (ListaCompras) |
 | 3 | Exposição de estruturas internas | SistemaCompras.java, receberLista, linha 27: `listas.put(compradorId, itens)` (guarda o mesmo mapa recebido, sem cópia) | Cópia defensiva em `ListaCompras`: o mapa recebido é copiado antes da validação e guardado como `Collections.unmodifiableMap` | alterarMapaDepoisDeEnviarNaoAfetaOLote (a caracterização guardaOMesmoMapaRecebidoSemCopia ficou com `@Ignore`) | `f2830f0` (test), `52e24a3` (fix) |
 | 4 | Null como sinal | SistemaCompras.java, receberLista, linhas 24 a 26: `if (itens == null) { return; }` | | listaNulaEhIgnoradaSemErro | |
@@ -100,7 +100,7 @@ fecharRodada ──> lote imutável (RN-03)
 ## 7. Limitações conhecidas
 
 - **`fecharRodada` ainda é longo** (cota, compra, fraciona e salva no mesmo método), apesar dos métodos extraídos. A issue #5 não foi concluída.
-- **Campos públicos e estado estático continuam** em `SistemaCompras` (`mercados`, `repo`, `listas`, `static int contador`) e em `ResultadoRodada`; `Pedido` ainda tem setters.
+- **Estado estático e campos públicos continuam**: `static int contador` em `SistemaCompras` e os campos de `ResultadoRodada`, que o `fecharRodada` preenche diretamente; `Pedido` ainda tem setters. Os campos `mercados`, `repo` e `listas` de `SistemaCompras` já são `private final` (smell 1).
 - **`nome()` do mercado vencedor é lido de novo** ao montar o resultado (`vencedor.nome()`). O nome validado fica guardado na `Cotacao`, mas não é ele que vai para o pedido; um mercado hostil pode devolver outro nome na segunda chamada.
 - **Mercados lentos não têm tempo limite.** O enunciado diz que os mercados "podem demorar", mas nenhuma regra define um limite; uma chamada que nunca volta trava a rodada.
 - **Sem proteção para acesso concorrente** a `SistemaCompras` (duas threads chamando `receberLista` e `fecharRodada` ao mesmo tempo).
