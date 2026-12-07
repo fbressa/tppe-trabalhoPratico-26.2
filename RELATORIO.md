@@ -8,7 +8,7 @@
 | Arthur Gomes Oliveira | | @arthurgomes1290 |
 | Eduardo Ribeiro Xavier | | @EduardoRibeiroXavier |
 | Filipe Bressanelli | | @fbressa |
-| Gabriel Augusto | | @gabrielaugusto23 |
+| Gabriel Augusto | 221022533 | @gabrielaugusto23 |
 | João Guilherme | | @JoaoGuilherme14 |
 | Lucas Ricarte | | @Lucas-Ricarte |
 | Mariana Pereira da Silva | | @marianaps2701 |
