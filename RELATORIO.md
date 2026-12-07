@@ -28,10 +28,9 @@ _Em até 10 linhas: antes (o legado) e depois (suas classes e responsabilidades)
 | RN-04 | | | | |
 | RN-05 | | | | |
 | RN-06 | | | | |
-| RN-07 | `DivisorMaiorRestoTest`: `reparteMilCentavosEntrePesosUmDoisQuatro`, `empateDosRestosVaiParaOrdemAlfabetica`, `reparteQuandoSomaDosPesosEhZero`, `valorPorSkuEhRepartidoProporcionalmenteAQuantidadePedida` | 430a906, f188029, a759ea7
-0554c7e | af6eeca, f2fd1eb, 3441d72 | 7b273f7 |
-| RN-08 | | | | |
-| RN-09 | | | | |
+| RN-07 | `DivisorMaiorRestoTest`: `reparteMilCentavosEntrePesosUmDoisQuatro`, `empateDosRestosVaiParaOrdemAlfabetica`, `reparteQuandoSomaDosPesosEhZero`, `valorPorSkuEhRepartidoProporcionalmenteAQuantidadePedida` | 430a906, f188029, a759ea7, 0554c7e | af6eeca, f2fd1eb, 3441d72 | 7b273f7 |
+| RN-08 | `Rn08CompraFailoverTest`: `seOMaisBaratoFalhaCompraNoSegundoMaisBarato()`, `runtimeExceptionNaCompraTambemPassaParaOProximo()`, `protocoloNuloContaComoFalhaEPassaParaOProximo()`, `protocoloEmBrancoContaComoFalhaEPassaParaOProximo()`, `nenhumaCotacaoValidaLancaSemCotacaoValida()`, `todasAsComprasFalhamLancaCompraNaoRealizada()`, `depoisDeSemCotacaoValidaAsListasContinuamPendentes()`, `depoisDeCompraNaoRealizadaAsListasContinuamPendentes()`, `errorNaCompraPropagaENaoTentaOutroMercado()`, `loteEntregueAoComprarEhImutavel()`, `precosEntreguesAoComprarSaoImutaveis()`, `precosEntreguesAoComprarSoTemOsSkusDoLote()` | fe53844, 2f4dd50, 4e61f58 | e15a203, 4d6c270 | |
+| RN-09 | `Rn09FormatoResultadoTest`: `pedidosVemOrdenadosPorComprador()`, `todosOsValoresTemEscalaDois()`, `totalDoPedidoEhSubtotalMaisFrete()` | 9a8fd85 | d5df663 | 22ec75c |
 | RN-10 | | | | |
 | RN-11 | | | | |
 | RN-12 | | | | |
