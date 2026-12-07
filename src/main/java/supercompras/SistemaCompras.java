@@ -78,7 +78,7 @@ public class SistemaCompras {
         }
         cotacoesValidas.sort(Comparator.comparing(Cotacao::total).thenComparing(Cotacao::nome));
         // compra com fail-over (RN-08): do mais barato ao mais caro, para no primeiro sucesso
-        Mercado vencedor = null;
+        String nomeVencedor = null;
         Map<String, BigDecimal> melhorPrecos = null;
         BigDecimal freteLote = null;
         String protocolo = null;
@@ -86,18 +86,19 @@ public class SistemaCompras {
             Map<String, BigDecimal> precosDoLote = precosSomenteDoLote(cotacao.precos(), lote);
             Optional<String> protocoloRecebido = tentarComprar(cotacao.mercado(), loteImutavel, precosDoLote);
             if (protocoloRecebido.isPresent()) {
-                vencedor = cotacao.mercado();
+                // RN-04/RN-09: o nome validado na cotação; nome() não é chamado de novo depois da compra
+                nomeVencedor = cotacao.nome();
                 melhorPrecos = precosDoLote;
                 freteLote = cotacao.frete();
                 protocolo = protocoloRecebido.get();
                 break;
             }
         }
-        if (vencedor == null) {
+        if (nomeVencedor == null) {
             throw new CompraNaoRealizadaException("nenhum mercado aceitou a compra");
         }
         ResultadoRodada r = new ResultadoRodada();
-        r.mercadoVencedor = vencedor.nome();
+        r.mercadoVencedor = nomeVencedor;
         r.protocolo = protocolo;
         Map<String, Map<String, BigDecimal>> valoresPorSku = repartirTodosOsSkus(lote, melhorPrecos);
         Map<String, Map<String, BigDecimal>> valoresDoPedidoPorComprador = new HashMap<>();
@@ -116,7 +117,7 @@ public class SistemaCompras {
             Pedido p = montarPedido(
                     c,
                     protocolo,
-                    vencedor.nome(),
+                    nomeVencedor,
                     listas.get(c),
                     valoresDoPedidoPorComprador.get(c),
                     subtotaisPorComprador.get(c),
@@ -137,7 +138,7 @@ public class SistemaCompras {
                 if (excecao == null) {
                     // RN-10: protocolo e mercado na mensagem, para permitir reconciliar a compra
                     excecao = new PersistenciaException(
-                            "falha ao salvar pedidos da compra " + protocolo + " no mercado " + vencedor.nome(), e);
+                            "falha ao salvar pedidos da compra " + protocolo + " no mercado " + nomeVencedor, e);
                 } else {
                     excecao.addSuppressed(e);
                 }
