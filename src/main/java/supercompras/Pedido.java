@@ -1,6 +1,7 @@
 package supercompras;
 
 import java.math.BigDecimal;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -23,10 +24,10 @@ public class Pedido {
     public void setMercado(String mercado) { this.mercado = mercado; }
     public String getProtocolo() { return protocolo; }
     public void setProtocolo(String protocolo) { this.protocolo = protocolo; }
-    public Map<String, Integer> getItens() { return itens; }
-    public void setItens(Map<String, Integer> itens) { this.itens = itens; }
-    public Map<String, BigDecimal> getValoresPorSku() { return valoresPorSku; }
-    public void setValoresPorSku(Map<String, BigDecimal> v) { this.valoresPorSku = v; }
+    public Map<String, Integer> getItens() { return Collections.unmodifiableMap(itens); }
+    public void setItens(Map<String, Integer> itens) { this.itens = new HashMap<>(itens); }
+    public Map<String, BigDecimal> getValoresPorSku() { return Collections.unmodifiableMap(valoresPorSku); }
+    public void setValoresPorSku(Map<String, BigDecimal> v) { this.valoresPorSku = new HashMap<>(v); }
     public BigDecimal getSubtotal() { return subtotal; }
     public void setSubtotal(BigDecimal subtotal) { this.subtotal = subtotal; }
     public BigDecimal getFrete() { return frete; }

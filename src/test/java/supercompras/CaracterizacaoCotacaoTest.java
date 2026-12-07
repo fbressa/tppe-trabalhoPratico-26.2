@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.junit.Ignore;
 import org.junit.Test;
 
 public class CaracterizacaoCotacaoTest {
@@ -28,6 +29,7 @@ public class CaracterizacaoCotacaoTest {
         assertEquals(Integer.valueOf(5), mercado.loteRecebido.get("LEI-0001"));
     }
 
+    @Ignore("comportamento do legado substituído pela RN-03: o lote agora é imutável (ver Rn03LoteTest.loteEntregueAoMercadoEhImutavel)")
     @Test
     public void loteEntregueAoMercadoPodeSerAlterado() {
         MercadoFalso mercado = new MercadoFalso("A").comPreco("LEI-0001", "1.00");
@@ -40,6 +42,7 @@ public class CaracterizacaoCotacaoTest {
         assertEquals(Integer.valueOf(1), mercado.loteRecebido.get("XXX-0000"));
     }
 
+    @Ignore("comportamento do legado substituído pela RN-05: o frete agora entra no total (ver Rn05TotalMercadoTest.freteEntraNaEscolhaDoMercado)")
     @Test
     public void escolhaDoMercadoIgnoraOFrete() {
         MercadoFalso a = new MercadoFalso("A").comPreco("LEI-0001", "1.00").comFrete("100.00");
@@ -51,6 +54,7 @@ public class CaracterizacaoCotacaoTest {
         assertEquals("A", sistema.fecharRodada().getMercadoVencedor());
     }
 
+    @Ignore("comportamento do legado substituído pela RN-04: mercado sem o item é desqualificado (ver Rn04CotacaoTest.skuAusenteDesqualifica)")
     @Test
     public void mercadoSemOItemVenceEOSistemaQuebra() {
         MercadoFalso semItem = new MercadoFalso("A");
@@ -78,6 +82,7 @@ public class CaracterizacaoCotacaoTest {
         assertEquals("B", sistema.fecharRodada().getMercadoVencedor());
     }
 
+    @Ignore("comportamento do legado substituído pela RN-04: Error propaga (ver Rn04CotacaoTest.errorAoCotarPropaga)")
     @Test
     public void errorAoCotarTambemEhEngolido() {
         MercadoFalso comErro = new MercadoFalso("A").comPreco("LEI-0001", "1.00")
@@ -90,6 +95,7 @@ public class CaracterizacaoCotacaoTest {
         assertEquals("B", sistema.fecharRodada().getMercadoVencedor());
     }
 
+    @Ignore("comportamento do legado substituído pela RN-06: no empate vence o menor nome() (ver Rn06DesempateTest.noEmpateVenceOMenorNomeMesmoSendoOUltimoDaLista)")
     @Test
     public void noEmpateVenceOPrimeiroDaLista() {
         MercadoFalso z = new MercadoFalso("Z").comPreco("LEI-0001", "1.00");

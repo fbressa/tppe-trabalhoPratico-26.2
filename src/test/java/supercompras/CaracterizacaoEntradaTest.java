@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 
 import org.junit.Before;
+import org.junit.Ignore;
 import org.junit.Test;
 
 /**
@@ -34,6 +35,11 @@ public class CaracterizacaoEntradaTest {
     }
 
     // 1
+    // Registra o comportamento do legado antes da RN-02: a segunda lista do mesmo comprador
+    // substituía a primeira. Desde a RN-02 ela é rejeitada com EntradaInvalidaException
+    // (ver Rn02ListaDeComprasTest.rejeitaSegundaListaDoMesmoCompradorNaRodada), então este
+    // teste não vale mais. Fica ignorado apenas como documentação do comportamento antigo.
+    @Ignore("comportamento do legado substituído pela RN-02: segunda lista agora é rejeitada")
     @Test
     public void segundaListaDoMesmoCompradorSubstituiAPrimeira() {
         sistema.receberLista("ana", lista("LEI-0001", 1));
@@ -44,6 +50,11 @@ public class CaracterizacaoEntradaTest {
     }
 
     // 2
+    // Registra o comportamento do legado antes da RN-02: a lista nula era descartada em
+    // silêncio. Desde a RN-02 ela é rejeitada com EntradaInvalidaException
+    // (ver Rn02ListaDeComprasTest.rejeitaListaNula), então este teste não vale mais.
+    // Fica ignorado apenas como documentação do comportamento antigo.
+    @Ignore("comportamento do legado substituído pela RN-02: lista nula agora é rejeitada")
     @Test
     public void listaNulaEhIgnoradaSemErro() {
         sistema.receberLista("ana", null);
@@ -57,14 +68,17 @@ public class CaracterizacaoEntradaTest {
 
     // 3
     @Test
-    public void aceitaIdentificadorDeCompradorInvalido() {
-        sistema.receberLista("ANA COM ESPAÇO", lista("LEI-0001", 2));
-        ResultadoRodada resultado = sistema.fecharRodada();
-
-        assertEquals("ANA COM ESPAÇO", resultado.getPedidos().get(0).getCompradorId());
+    public void rejeitaIdentificadorInvalido() {
+        assertThrows(EntradaInvalidaException.class,
+                () -> sistema.receberLista("ANA COM ESPAÇO", lista("LEI-0001", 2)));
     }
 
     // 4
+    // Registra o comportamento do legado antes da RN-02: SKU e quantidade inválidos eram
+    // aceitos. Desde a RN-02 o SKU "x" é rejeitado com EntradaInvalidaException
+    // (ver Rn02ListaDeComprasTest.rejeitaSkuForaDoFormato), então este teste não vale mais.
+    // Fica ignorado apenas como documentação do comportamento antigo.
+    @Ignore("comportamento do legado substituído pela RN-02: SKU fora do formato agora é rejeitado")
     @Test
     public void aceitaSkuEQuantidadeInvalidos() {
         mercado.comPreco("x", "1.00");
@@ -76,6 +90,11 @@ public class CaracterizacaoEntradaTest {
     }
 
     // 5
+    // Registra o comportamento do legado antes da cópia defensiva: o sistema guardava o
+    // mesmo mapa recebido, e alterações do chamador depois do envio chegavam ao lote.
+    // Agora a lista é copiada na entrada (ver alterarMapaDepoisDeEnviarNaoAfetaOLote),
+    // então este teste não vale mais. Fica ignorado apenas como documentação.
+    @Ignore("comportamento do legado substituído: a lista agora é copiada na entrada")
     @Test
     public void guardaOMesmoMapaRecebidoSemCopia() {
         Map<String, Integer> itens = lista("LEI-0001", 2);
@@ -85,5 +104,16 @@ public class CaracterizacaoEntradaTest {
         sistema.fecharRodada();
 
         assertEquals(Integer.valueOf(99), mercado.loteRecebido.get("LEI-0001"));
+    }
+
+    @Test
+    public void alterarMapaDepoisDeEnviarNaoAfetaOLote() {
+        Map<String, Integer> itens = lista("LEI-0001", 2);
+        sistema.receberLista("ana", itens);
+
+        itens.put("LEI-0001", 99);
+        sistema.fecharRodada();
+
+        assertEquals(Integer.valueOf(2), mercado.loteRecebido.get("LEI-0001"));
     }
 }
