@@ -16,10 +16,12 @@ public class PedidoRepositorioJdbc implements PedidoRepositorio {
 
     public PedidoRepositorioJdbc(Connection c) {
         this.c = c;
+        // RN-11: textos sem limite de tamanho; nome do mercado e protocolo vêm de fora e
+        // precisam voltar idênticos, qualquer que seja o tamanho
         try (Statement s = c.createStatement()) {
-            s.execute("CREATE TABLE IF NOT EXISTS pedido (id VARCHAR(200) PRIMARY KEY, comprador_id VARCHAR(100), "
-                    + "mercado VARCHAR(200), protocolo VARCHAR(200), subtotal DECIMAL(19,2), frete DECIMAL(19,2), total DECIMAL(19,2))");
-            s.execute("CREATE TABLE IF NOT EXISTS pedido_item (pedido_id VARCHAR(200), sku VARCHAR(20), "
+            s.execute("CREATE TABLE IF NOT EXISTS pedido (id VARCHAR PRIMARY KEY, comprador_id VARCHAR, "
+                    + "mercado VARCHAR, protocolo VARCHAR, subtotal DECIMAL(19,2), frete DECIMAL(19,2), total DECIMAL(19,2))");
+            s.execute("CREATE TABLE IF NOT EXISTS pedido_item (pedido_id VARCHAR, sku VARCHAR(20), "
                     + "quantidade INT, valor DECIMAL(19,2))");
         } catch (SQLException e) {
             throw new PersistenciaException("falha ao criar o esquema do banco", e);
